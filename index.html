@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Madsen Tree and Atlas</title>
+<meta name="map" content="live">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="apple-mobile-web-app-title" content="Family Tree">
+<meta name="theme-color" content="#12394a">
+<link rel="apple-touch-icon" href="icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="The Madsen, Tarum, Lake and Hepola families">
+<meta property="og:description" content="Meet the ancestors, walk back in time and see where they lived.">
+<meta property="og:url" content="https://shmadsen.github.io/mtree/">
+<meta property="og:image" content="https://shmadsen.github.io/mtree/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2028%2028%22%3E%3Crect%20width%3D%2228%22%20height%3D%2228%22%20rx%3D%226%22%20fill%3D%22%2317457e%22%2F%3E%3Cpath%20d%3D%22M14%2025V13%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222.4%22%2F%3E%3Ccircle%20cx%3D%228%22%20cy%3D%228%22%20r%3D%224%22%20fill%3D%22%236fa8e6%22%2F%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%228%22%20r%3D%224%22%20fill%3D%22%23f0c04f%22%2F%3E%3Ccircle%20cx%3D%2211%22%20cy%3D%2215%22%20r%3D%224%22%20fill%3D%22%23ef8373%22%2F%3E%3Ccircle%20cx%3D%2217.5%22%20cy%3D%2215%22%20r%3D%224%22%20fill%3D%22%237cc4a0%22%2F%3E%3C%2Fsvg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css?v=af8680f28c">
+</head>
+<body>
+<header class="top">
+ <button class="hb1" id="backbtn" type="button" aria-label="Back" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 3.5L6 10l6.5 6.5"/></svg></button>
+ <a class="mark" href="#home"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 27V14" stroke="#fff" stroke-width="2.4"/><circle cx="7" cy="8" r="4.6" fill="#6fa8e6"/><circle cx="21" cy="8" r="4.6" fill="#f0c04f"/><circle cx="11" cy="15" r="4.6" fill="#ef8373"/><circle cx="18" cy="15" r="4.6" fill="#5cc7b2"/></svg>Madsen Tree and Atlas</a>
+ <button class="hb1" id="findbtn" type="button" aria-label="Search" aria-expanded="false" aria-controls="find"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg></button>
+ <button class="hb1" id="menubtn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+ <nav id="nav" aria-label="Main">
+  <a class="g" href="#home" data-on="home">Home</a>
+  <div class="grp" data-t="Families"><a class="g" href="#families" data-on="families line people person notables">Families</a><div class="sub"><a href="#line-madsen" data-on="line-madsen">Madsen</a><a href="#line-tarum" data-on="line-tarum">Tarum</a><a href="#line-lake" data-on="line-lake">Lake</a><a href="#line-hepola" data-on="line-hepola">Hepola</a><a href="#people" data-on="people person">Everyone</a><a href="#notables" data-on="notables">Notable people</a></div></div>
+  <div class="grp" data-t="Tree"><a class="g" href="#tree" data-on="tree root fan lives walk">Tree</a><div class="sub"><a href="#walk" data-on="walk">Walk back</a><a href="#tree" data-on="tree root">Family tree</a><a href="#fan" data-on="fan">Fan</a><a href="#lives" data-on="lives">Lifetimes</a></div></div>
+  <div class="grp" data-t="Map"><a class="g" href="#atlas" data-on="atlas trip life tour">Map</a><div class="sub"><a href="#atlas" data-on="atlas trip life">Map</a><a href="#tour" data-on="tour">Places they lived</a></div></div>
+  <div class="grp" data-t="More"><a class="g" href="#more" data-on="more stories tale told story album timeline learn age year new research thread progress journal records record depth">More</a><div class="sub"><a href="#told" data-on="told story">Life stories</a><a href="#stories" data-on="stories tale">Picture stories</a><a href="#album" data-on="album">Photos</a><a href="#timeline" data-on="timeline">Timeline</a><a href="#learn" data-on="learn">Family facts</a><a href="#new" data-on="new">What’s new</a><a href="#research" data-on="research thread progress journal records record depth">Research</a></div></div>
+ </nav>
+ <div class="find"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg><input id="find" type="search" placeholder="Search everything" aria-label="Search everything" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="found"><kbd>/</kbd><div id="found" role="listbox" hidden></div></div>
+</header>
+<nav id="strip" aria-label="In this section" hidden></nav>
+<nav id="tabs" aria-label="Main pages">
+ <a href="#home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5.5v-5.5h-5V20H4z"/></svg>Home</a>
+ <a href="#families"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.500" cy="8" r="3.200"/><circle cx="16.500" cy="9" r="2.600"/><path d="M2.500 19.500c.500-3.500 3-5.500 6-5.500s5.500 2 6 5.500M15.500 14.200c2.800.100 4.900 1.900 5.500 5.300"/></svg>Families</a>
+ <a href="#walk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-7M12 14L6.5 9.5M12 14l5.500-4.500"/><circle cx="12" cy="19.500" r="2"/><circle cx="6" cy="7" r="3"/><circle cx="18" cy="7" r="3"/></svg>Tree</a>
+ <a href="#atlas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.500-6-6.500-11a6.500 6.500 0 0113 0c0 5-6.500 11-6.500 11z"/><circle cx="12" cy="10" r="2.300"/></svg>Map</a>
+ <a href="#more"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="19" cy="12" r="1.600"/></svg>More</a>
+</nav>
+<main id="main" tabindex="-1"><p class="wait">Opening the family record…</p></main>
+<div id="tip" hidden></div>
+<dialog id="photo"><button class="close" id="photoclose">Close</button><button class="step prev" id="photoprev" aria-label="Previous picture">‹</button><button class="step next" id="photonext" aria-label="Next picture">›</button><div class="zoomer"><img id="photoimg" alt=""></div><div id="photocap"></div></dialog>
+<script src="app.js?v=af8680f28c"></script>
+</body>
+</html>
