@@ -1307,7 +1307,7 @@
 {"i":1305,"n":"Johan Johansson Hiltunen","l":3,"u":[[202,0],[413,0]],"g":10,"b":0,"d":"1692 – 1742","y":1692,"e":1742,"h":"Aittojärvi","j":150,"w":"m"},
 {"i":1306,"n":"Ole Gulbrandsen Skullerud","l":1,"u":[],"g":8,"b":2,"d":"Dates unknown","w":"m"},
 {"i":1307,"n":"Tord Olsen Bottilsrud","l":1,"u":[[1306,2]],"g":7,"b":0,"d":"d. 1814 (probable)","y":1814,"e":1814,"h":"Åserud","j":3,"w":"m"},
-{"i":1308,"n":"Hans Olsen Sagen","l":1,"u":[[1318,0],[1319,0]],"g":8,"b":0,"d":"bapt. 1722","y":1722,"w":"m"},
+{"i":1308,"n":"Hans Olsen Sagen","l":1,"u":[[1318,0],[1319,0]],"g":8,"b":0,"d":"bapt. 1722 – 1761","y":1722,"w":"m","e":1761},
 {"i":1309,"n":"Maren Olsdatter of Fagernes","l":1,"u":[],"g":8,"b":0,"d":"Dates unknown","w":"f"},
 {"i":1310,"n":"Olia Hansdatter Sagen","l":1,"u":[[1308,0],[1309,0]],"g":7,"b":0,"d":"1752 – 1835","y":1752,"e":1835,"h":"Åserud","j":3,"s":1,"w":"f"},
 {"i":1311,"n":"Johan Persson Soikkainen","l":1,"u":[],"g":11,"b":0,"d":"c. 1615 – 1707","y":1615,"e":1707,"w":"m"},
