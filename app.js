@@ -10,7 +10,7 @@ function h(tag,props,...kids){
  e.append(...kids.flat(3).filter(k=>k!=null&&k!==false&&k!==''));return e
 }
 // A copy opened straight from a folder can't fetch files, so open.html carries the data in data.js.
-const PACK=new Set(['health','notables','lines','world','open','years','clans']),cache={},load=n=>cache[n]??=window.DATA?.[n]?Promise.resolve(window.DATA[n]):PACK.has(n)?load('pack').then(p=>p[n]):fetch('data/'+n+'.json?v=pass41').then(r=>{if(!r.ok)throw Error('Could not load '+n);return r.json()}).catch(e=>{delete cache[n];throw e})
+const PACK=new Set(['health','notables','lines','world','open','years','clans','about','find','tales','tour','learn']),cache={},load=n=>cache[n]??=window.DATA?.[n]?Promise.resolve(window.DATA[n]):PACK.has(n)?load('pack').then(p=>p[n]):fetch('data/'+n+'.json?v=f3fa1f65ab').then(r=>{if(!r.ok)throw Error('Could not load '+n);return r.json()}).catch(e=>{delete cache[n];throw e})
 // Replace an element's children, leaving out anything empty or false.
 const setKids=(el,...kids)=>(el.replaceChildren(...kids.flat(3).filter(k=>k!=null&&k!==false&&k!=='')),el)
 let P=[],down=[]
@@ -1478,10 +1478,12 @@ const notable=n=>{const p=P[n.i],a=n.route?P[n.route[0]]:p,line=n.route||[],step
   h('p.small.nbsure',w>3?h('span.soft','Part of this line has not been rated yet.'):[h('span.soft',n.route?'The weakest link in this line is ':'The line to Scott is '),rate(w,1)]),h('p.small.links',n.u.slice(0,3).map(u=>ext(u[0],u[1]))))}
 const missing=(t,ids)=>h('details',h('summary',`${t} (${ids.length})`),h('div',h('p.names',ids.map((i,n)=>[n?' · ':'',h('a',{href:'#person-'+i},P[i].n)]))))
 // One line per decision: the full note is in the journal.
-const brief=e=>{const [c,p]=e.k.split('-');return [h('a',{href:'#person-'+c},P[c].n),h('span.soft',', child of '),h('a',{href:'#person-'+p},P[p].n),' ',rate(e.g,1)]}
+// A journal entry is about a parent link (child-parent), about one person, or about the record as a whole.
+const jwho=(e,b)=>{const [c,p]=String(e.k||'').split('-').map(Number),who=i=>{const a=h('a',{href:'#person-'+i},P[i].n);return b?h('b',a):a};return P[c]&&P[p]?[who(c),h('span.soft',', child of '),who(p),' ',rate(e.g,1)]:P[c]?[who(c)]:[b?h('b','The whole record'):'The whole record']}
+const brief=e=>jwho(e)
 // Some next steps are a markdown link to the page to read.
 const step=t=>String(t||'').split(/(\[[^\]]+\]\(<?https?:\/\/[^)>]+>?\))/).map((x,i)=>{if(i%2===0)return x;const m=x.match(/\[([^\]]+)\]\(<?([^)>]+)/);return ext(m[1],m[2])})
-const entry=e=>{const [c,p]=e.k.split('-').map(Number);return h('li',h('b',h('a',{href:'#person-'+c},P[c].n)),h('span.soft',', child of '),h('b',h('a',{href:'#person-'+p},P[p].n)),' ',rate(e.g,1),h('p.soft.small',`Entry ${e.s}${e.d?', '+new Date(e.d+'T12:00').toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'}):''}, ${e.m==='decision'?'decision':e.m}`),e.n&&h('p',e.n),e.c&&h('p.small.soft',e.c.split(/(https?:\/\/[^\s|]+)/).map((x,i)=>i%2?ext(x,x):x)))}
+const entry=e=>{return h('li',jwho(e,1),h('p.soft.small',`Entry ${e.s}${e.d?', '+new Date(e.d+'T12:00').toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'}):''}, ${e.m==='decision'?'decision':e.m}`),e.n&&h('p',e.n),e.c&&h('p.small.soft',e.c.split(/(https?:\/\/[^\s|]+)/).map((x,i)=>i%2?ext(x,x):x)))}
 
 // Research is for whoever keeps the record: how sure each link is, what is open, and the pages behind it.
 routes.research=async()=>{
@@ -1510,6 +1512,6 @@ routes.progress=async()=>{
 }
 let q='',n=30
 routes.journal=async()=>{const J=await load('journal'),list=h('div');n=30
- const draw=()=>{const w=norm(q).split(/\s+/).filter(Boolean),f=J.filter(e=>{if(!w.length)return true;const [c,p]=e.k.split('-');const t=e.key??=norm([P[c].n,P[p].n,e.n,e.c,RATING[e.g],e.s].join(' '));return w.every(x=>t.includes(x))}).slice().reverse();list.replaceChildren(h('p.soft',{role:'status'},f.length+' entries, newest first'),h('ul.jr',{style:'margin-top:14px'},f.slice(0,n).map(entry)),f.length>n?h('p',h('button.btn',{type:'button',onclick:()=>{n+=40;draw()}},'Show more')):'')}
- draw();return {view:h('section.band',h('h1','Research journal'),h('p.lede','Every decision and note about a parent link, with the record it rests on.'),h('p',{style:'margin:22px 0'},h('input',{type:'search',id:'jq',value:q,placeholder:'Search the journal','aria-label':'Search the journal',class:'box',oninput:e=>{q=e.target.value;n=30;draw()}})),list)}}
+ const draw=()=>{const w=norm(q).split(/\s+/).filter(Boolean),f=J.filter(e=>{if(!w.length)return true;const t=e.key??=norm([...String(e.k||'').split('-').map(i=>P[i]?.n||''),e.n,e.c,RATING[e.g]||'',e.s].join(' '));return w.every(x=>t.includes(x))}).slice().reverse();list.replaceChildren(h('p.soft',{role:'status'},f.length+' entries, newest first'),h('ul.jr',{style:'margin-top:14px'},f.slice(0,n).map(entry)),f.length>n?h('p',h('button.btn',{type:'button',onclick:()=>{n+=40;draw()}},'Show more')):'')}
+ draw();return {view:h('section.band',h('h1','Research journal'),h('p.lede','Every decision and note about a parent link or a person, with the record it rests on.'),h('p',{style:'margin:22px 0'},h('input',{type:'search',id:'jq',value:q,placeholder:'Search the journal','aria-label':'Search the journal',class:'box',oninput:e=>{q=e.target.value;n=30;draw()}})),list)}}
 }
