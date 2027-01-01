@@ -10,7 +10,7 @@ function h(tag,props,...kids){
  e.append(...kids.flat(3).filter(k=>k!=null&&k!==false&&k!==''));return e
 }
 // A copy opened straight from a folder can't fetch files, so open.html carries the data in data.js.
-const PACK=new Set(['health','notables','lines','world','open','years','clans','about','find','tales','tour','learn']),cache={},load=n=>cache[n]??=window.DATA?.[n]?Promise.resolve(window.DATA[n]):PACK.has(n)?load('pack').then(p=>p[n]):fetch('data/'+n+'.json?v=icons22c').then(r=>{if(!r.ok)throw Error('Could not load '+n);return r.json()}).catch(e=>{delete cache[n];throw e})
+const PACK=new Set(['health','notables','lines','world','open','years','clans','about','find','tales','tour','learn']),cache={},load=n=>cache[n]??=window.DATA?.[n]?Promise.resolve(window.DATA[n]):PACK.has(n)?load('pack').then(p=>p[n]):fetch('data/'+n+'.json?v=icons23a').then(r=>{if(!r.ok)throw Error('Could not load '+n);return r.json()}).catch(e=>{delete cache[n];throw e})
 // Replace an element's children, leaving out anything empty or false.
 const setKids=(el,...kids)=>(el.replaceChildren(...kids.flat(3).filter(k=>k!=null&&k!==false&&k!=='')),el)
 let P=[],down=[]
@@ -1300,6 +1300,53 @@ async function yearBox(){const Y=await load('years');let y=YR.get()||1740;const 
  const box=h('section.yearbox',h('div',h('h2','Pick a year'),h('p.lede','Who in the family was alive, and where?')),num,h('div.yslide',graph.el,slide),say,go);set(y);new ResizeObserver(()=>graph.draw()).observe(graph.el);return box}
 
 ;
+// birthdays.js
+// Shared birthdays: who in the family was born on the same day of the year. Read live from the people's own records (d0.json …),
+// so a new birth date shows up as soon as the data is synced. Baptism days are left out, because a baptism is not a birthday.
+const BM=['January','February','March','April','May','June','July','August','September','October','November','December'],BDAYS=[31,29,31,30,31,30,31,31,30,31,30,31]
+// "6 Apr 1895, Hamlin Co., SD" gives [4, 6, 1895, sure?]. Only a date that opens the birth line and has a day, a month and a year counts.
+const birthOf=t=>{const m=/^(\d{1,2}) ([A-Z][a-z]{2})[a-z]*\.? (\d{4})(?!\d)(.*)$/s.exec(t||''),k=m?BM.findIndex(x=>x.startsWith(m[2])):-1;return k<0||+m[1]<1||+m[1]>BDAYS[k]?null:[k+1,+m[1],+m[3],!/probable|candidate|alternat|disput|conflict|another book|\bor \d|book gives|books? give|under review/i.test(m[4])]}
+// Nobody is listed who was born in the last 110 years and has no death on record.
+const maybeLiving=(i,y)=>P[i].e==null&&new Date().getFullYear()-y<110
+let bdays=null
+const birthdays=()=>bdays??=Promise.all([...Array(Math.ceil(P.length/200)).keys()].map(n=>load('d'+n))).then(F=>{const all=[];for(const f of F)for(const d of f){if(P[d.i].x)continue;const b=birthOf(d.born);if(b&&!maybeLiving(d.i,b[2]))all.push({i:d.i,m:b[0],d:b[1],y:b[2],ok:b[3]})}
+ const on=new Map;for(const x of all){const k=x.m+'-'+x.d;on.has(k)?on.get(k).push(x):on.set(k,[x])}for(const a of on.values())a.sort((p,q)=>p.y-q.y)
+ return {all,on,of:new Map(all.map(x=>[x.i,x]))}}).catch(e=>{bdays=null;throw e})
+const dayName=(m,d)=>d+' '+BM[m-1]
+// Two records that may be one man (the record says to keep them apart for now), so they are not called a coincidence.
+const MAYBE_ONE=new Set(['563-588'])
+const sibs=(a,b)=>P[a].u.some(([x,g])=>g!==3&&P[b].u.some(([y,k])=>k!==3&&x===y))
+const bornLine=(x,me)=>[`born ${x.y}`,me&&x.y===me.y?(sibs(x.i,me.i)?'the same day, a twin':'the very same day'):'',!x.ok&&'date not certain'].filter(Boolean).join(', ')
+const bdayRow=(x,me)=>{const p=P[x.i];return h('a.pl',{href:'#person-'+x.i},face(p),h('span',h('b',p.n,vmark(x.i)),h('small',bornLine(x,me)),h('small',about(p))))}
+// On a profile: filled in when it comes near the screen, because it reads every person's record.
+function sharedBirthday(i,born){const b=birthOf(born);if(!b||P[i].x||maybeLiving(i,b[2]))return '';const box=h('div.bdaybox'),io=new IntersectionObserver(async es=>{if(!es.some(e=>e.isIntersecting))return;io.disconnect()
+  try{const B=await birthdays(),me=B.of.get(i),a=(B.on.get(b[0]+'-'+b[1])||[]).filter(x=>x.i!==i),near=x=>(x.y===b[2]?-100:0)+(P[x.i].g??40);setKids(box,h('h3','Shares a birthday'),a.length?[h('p.small.soft',`${firstName(i)} was born on ${dayName(b[0],b[1])}. So ${a.length===1?'was':'were'}:`),plist(a.slice().sort((p,q)=>near(p)-near(q)).slice(0,5).map(x=>bdayRow(x,me)))]:h('p.small.soft',`Nobody else in the family has ${dayName(b[0],b[1])} on record as a birthday.`),h('p',h('a.btn',{href:`#birthdays-${b[0]}-${b[1]}`},a.length>5?`All ${a.length+1} born on ${dayName(b[0],b[1])}`:'Find another birthday')))}catch{box.remove()}},{rootMargin:'400px'});requestAnimationFrame(()=>io.observe(box));box.append(h('h3','Shares a birthday'),h('p.small.soft','Looking…'));return box}
+routes.birthdays=async raw=>{
+ const B=await birthdays(),now=new Date,q=/^(\d{1,2})-(\d{1,2})$/.exec(raw||'');let m=q?+q[1]:now.getMonth()+1,d=q?+q[2]:now.getDate();if(m<1||m>12)m=1;d=Math.max(1,Math.min(BDAYS[m-1],d))
+ const at=(m,d)=>B.on.get(m+'-'+d)||[],big=h('p.bdate'),say=h('p.lede',{role:'status'}),list=h('div.bwho'),grid=h('div.bgrid',{role:'group'}),months=h('div.chips.bmonths',{role:'group','aria-label':'Month'})
+ const step=n=>{d+=n;if(d<1){m=m===1?12:m-1;d=BDAYS[m-1]}else if(d>BDAYS[m-1]){m=m===12?1:m+1;d=1}draw()}
+ const draw=()=>{const a=at(m,d),today=m===now.getMonth()+1&&d===now.getDate();setKids(big,h('span',BM[m-1]),h('b',String(d)))
+  say.textContent=(a.length?`${a.length===1?'One person':a.length+' people'} in the family ${a.length===1?'was':'were'} born on ${dayName(m,d)}`:`Nobody in the family has ${dayName(m,d)} on record as a birthday`)+(today?', which is today.':'.')
+  setKids(list,a.length?plist(a.map(x=>bdayRow(x))):'')
+  setKids(months,BM.map((t,n)=>h('button.chip',{type:'button','aria-pressed':String(n+1===m),'aria-label':t,onclick:()=>{m=n+1;d=Math.min(d,BDAYS[n]);draw()}},t.slice(0,3))))
+  grid.setAttribute('aria-label','Days of '+BM[m-1]);setKids(grid,[...Array(BDAYS[m-1]).keys()].map(n=>{const w=at(m,n+1);return h('button',{type:'button',class:(n+1===d?'on':'')+(w.length?'':' none'),'aria-label':`${dayName(m,n+1)}, ${w.length} ${w.length===1?'person':'people'}`,'aria-pressed':String(n+1===d),onclick:()=>{d=n+1;draw();if(phone())big.parentNode.scrollIntoView({block:'center',behavior:calm.matches?'auto':'smooth'})}},h('b',String(n+1)),h('span.bdots',w.slice(0,6).map(x=>h('i',{style:color(P[x.i])}))))}))
+  try{history.replaceState(history.state,'',`#birthdays-${m}-${d}`)}catch{}}
+ draw()
+ // The same day of the same year: twins, and pairs who were not brother and sister.
+ const byDate=new Map;for(const x of B.all){if(!x.ok)continue;const k=[x.y,x.m,x.d].join('-');byDate.has(k)?byDate.get(k).push(x):byDate.set(k,[x])}
+ const pairs=[...byDate.values()].filter(a=>a.length>1&&!MAYBE_ONE.has(a.map(x=>x.i).sort((p,q)=>p-q).join('-'))).sort((a,b)=>b[0].y-a[0].y),twins=pairs.filter(a=>sibs(a[0].i,a[1].i)),luck=pairs.filter(a=>!sibs(a[0].i,a[1].i))
+ const pair=a=>h('article.bpair',h('p.bwhen',`${dayName(a[0].m,a[0].d)} ${a[0].y}`),plist(a.map(x=>{const p=P[x.i];return h('a.pl',{href:'#person-'+x.i},face(p),h('span',h('b',p.n),h('small',[p.h,about(p)].filter(Boolean).join(', '))))})))
+ const top=[...B.on.entries()].filter(([,a])=>a.length>=5).sort((a,b)=>b[1].length-a[1].length||a[1][0].m-b[1][0].m||a[1][0].d-b[1][0].d).slice(0,12),free=366-B.on.size
+ const go=(a,b)=>{m=a;d=b;draw();view[0].scrollIntoView({behavior:calm.matches?'auto':'smooth'})}
+ const view=[h('section.band.bpage',h('h1','Who shares a birthday?'),h('p.lede',`Pick any day, like your own birthday, and see who in the family was born on it. ${B.all.length} people have a full birth date on record.`),
+   h('div.bcols',h('div',months,grid),h('div.bday',h('div.bhead',h('button.btn',{type:'button','aria-label':'The day before',onclick:()=>step(-1)},'‹'),big,h('button.btn',{type:'button','aria-label':'The day after',onclick:()=>step(1)},'›')),say,list))),
+  h('section.band.wash',h('h2','The busiest birthdays'),h('p.soft',{style:'margin:8px 0 14px;max-width:70ch'},`${free} days of the year have nobody at all.`),h('div.chips',top.map(([,a])=>h('button.chip',{type:'button',onclick:()=>go(a[0].m,a[0].d)},dayName(a[0].m,a[0].d),h('small',a.length+' people'))))),
+  luck.length?h('section.band',h('h2','Born on the very same day'),h('p.soft',{style:'margin:8px 0 4px;max-width:70ch'},'Same day, same year, and not brother and sister.'),h('div.bpairs',luck.map(pair))):'',
+  twins.length?h('section.band.wash',h('h2','Brothers and sisters with the same birth date'),h('p.soft',{style:'margin:8px 0 4px;max-width:70ch'},'Most of these were twins. The ',h('a',{href:'#learn-twins'},'twins page'),' says what the records show.'),h('div.bpairs',twins.map(pair))):'',
+  h('section.band',h('p.soft.small',{style:'max-width:75ch'},'Dates are as the records write them. Many older church books give only the day of baptism, and those people are left out here. Denmark and Norway changed calendars in 1700 and Sweden and Finland in 1753, so a day before then falls about ten days later on today’s calendar.'))]
+ return {view}}
+
+;
 // cases.js
 // Old records as cards that turn over, and the wheel that shows which ancestors rest on one link.
 function recDeck(deck,R){const LANG={Norway:'no',Denmark:'da',Finland:'sv'}
@@ -1369,7 +1416,7 @@ routes.new=async()=>{
 ;
 // find.js
 // One search box for everything: people, life stories, places, records, facts, family stories, events, journeys, pictures and pages.
-{const PAGES=[['Family tree','tree','ancestors chart pedigree'],['Ancestor fan','fan','circle chart'],['Lifetimes','lives','chart bars alive years'],['Depth','depth','how far back generations oldest line'],['Everyone','people','names list everyone people'],['Map','atlas','places satellite farms'],['Tour of the home villages','tour','villages parishes school history'],['Picture stories','stories','stories tap through pictures'],['Pick a year','year','who was alive slider year map'],['The four families','families','history madsen tarum lake hepola'],['Life stories','told','biography lives'],['Timeline','timeline','dates events years'],['At your age','age','how old lifespan'],['Photos and records','album','pictures photographs farms coat of arms'],['Family facts','learn','learn education findings questions'],['Causes of death','learn-causes','died illness disease'],['Twins','learn-twins','twin'],['What the names mean','learn-names','name meaning'],['Forest Finn clans','learn-clans','clan finnskogen kinship savolainen soikkainen tribe'],['Vikings and the home places','learn-viking','viking norse'],['What rests on each link','thread','wheel link depends rests'],['More','more','everything else'],['Research progress','progress','probable lead conflict links to settle'],['Research journal','journal','decisions notes'],['What’s new','new','recent finds latest'],['Records','records','church books census court'],['Notable people','notables','famous royal']]
+{const PAGES=[['Family tree','tree','ancestors chart pedigree'],['Ancestor fan','fan','circle chart'],['Lifetimes','lives','chart bars alive years'],['Depth','depth','how far back generations oldest line'],['Everyone','people','names list everyone people'],['Map','atlas','places satellite farms'],['Tour of the home villages','tour','villages parishes school history'],['Picture stories','stories','stories tap through pictures'],['Pick a year','year','who was alive slider year map'],['The four families','families','history madsen tarum lake hepola'],['Life stories','told','biography lives'],['Timeline','timeline','dates events years'],['At your age','age','how old lifespan'],['Birthdays','birthdays','birthday birth date born same day shared'],['Photos and records','album','pictures photographs farms coat of arms'],['Family facts','learn','learn education findings questions'],['Causes of death','learn-causes','died illness disease'],['Twins','learn-twins','twin'],['What the names mean','learn-names','name meaning'],['Forest Finn clans','learn-clans','clan finnskogen kinship savolainen soikkainen tribe'],['Vikings and the home places','learn-viking','viking norse'],['What rests on each link','thread','wheel link depends rests'],['More','more','everything else'],['Research progress','progress','probable lead conflict links to settle'],['Research journal','journal','decisions notes'],['What’s new','new','recent finds latest'],['Records','records','church books census court'],['Notable people','notables','famous royal']]
 const KIND=[['people','People'],['told','Life stories'],['places','Places'],['records','Records'],['facts','Worth knowing'],['stories','Family stories'],['events','Events and journeys'],['photos','Pictures'],['pages','Pages']]
 let index=null,making=null
 const build=()=>making??=Promise.all(['told','places','records','facts','lines','times','media','tour','notables','tales'].map(n=>load(n))).then(([T,A,R,F,L,E,M,V,N,D])=>{
@@ -1566,7 +1613,7 @@ routes.person=async id=>{
    d.log?h('details',h('summary',`Decisions about this person’s parents (${d.log.length})`),h('div',h('button.btn',{type:'button',onclick:jump},'Show them'))):'',
    (d.src||[]).length?h('details',h('summary',`Sources (${d.src.length})`),h('div',h('ul.srcs',d.src.map(s=>h('li',ext(s[0]||s[1],s[1])))))):'')),
   h('aside.kin',list('Parents',p.u.map(([a,g])=>plink(a,'',g,g))),steps.map(s=>list(stepWord(s[0]),[plink(s[0],stepNote(s))])),list('Married to',wedTo),list('Partners',partners),list('Other parent of a child',coParents),list('Children',kids.map(([k,g])=>plink(k,'',g))),list('Brothers and sisters',full.map(k=>plink(k))),list('Half-brothers and half-sisters',half.map(([k,a])=>plink(k,'through '+firstName(a))))),
-  h('aside.side',wide?(placeList&&[h('h3','Places'),placeList]):placeBox,list('Other relatives',other.map(([b,k])=>plink(b,k))),
+  h('aside.side',wide?(placeList&&[h('h3','Places'),placeList]):placeBox,list('Other relatives',other.map(([b,k])=>plink(b,k))),sharedBirthday(i,d.born),
    waysBox(i),way?[h('h3','Line to Scott'),h('ol.way',way.slice(1).map(k=>h('li',{style:color(P[k])},h('a',{href:'#person-'+k},P[k].n),h('small',dates(P[k])))))]:d.path?[h('h3','How they connect to Scott'),h('ul',d.path.slice(1).map(([k,v,g])=>h('li',h('span.soft',({parent:'Parent',child:'Child',spouse:'Spouse',sibling:'Brother or sister'}[v]||v||'Relative')+': '),h('a',{href:'#person-'+k},P[k].n),' ',rate(g))))]:'')))]
  return {view,ready:()=>{if(byPlace.size)mini(map,[...byPlace.keys()])}}
 }
@@ -1606,7 +1653,7 @@ routes.more=async()=>{
  return {view:h('section.band.morep',h('h1','More'),h('div.mgroups',
   part('Read',[['told','Life stories',`${T.length} ancestors, each life from birth to death`],['stories','Picture stories',`${D.tales.length} true stories to tap through`],['notables','Notable people',`${N.length} well-known ancestors and cousins`]]),
   part('Look',[['album','Photos',`${M.filter(m=>!scan(m)).length} portraits, farms, churches and coats of arms`],['timeline','Timeline','Every dated event in order'],['tour','Places they lived',`${V.stops.length} places, with their history`]]),
-  part('Learn',[['learn','Family facts','Names, work, long lives, hard years and why they came to America'],['learn-facts','Worth knowing',`${FA.length} short facts, fun and sad`],['age','At your age','What your ancestors were doing at any age'],['year','Any year','Who was alive in a year you choose, and where'],['new','What’s new','Recent finds, newest first']]),
+  part('Learn',[['learn','Family facts','Names, work, long lives, hard years and why they came to America'],['learn-facts','Worth knowing',`${FA.length} short facts, fun and sad`],['age','At your age','What your ancestors were doing at any age'],['year','Any year','Who was alive in a year you choose, and where'],['birthdays','Birthdays','Who in the family was born on any day you pick'],['new','What’s new','Recent finds, newest first']]),
   part('How we know',[['research','Research','How sure each link is and what is still open'],['records','Old records','Church books, censuses and court pages in plain English']])))}}
 {const st={g:-1,l:-1,s:0,n:40}
 routes.progress=async()=>{
