@@ -955,7 +955,7 @@
 {"i":953,"n":"Knut Henriksen Valkoinen","l":1,"u":[[910,4],[911,4]],"d":"b. 1739","y":1739,"h":"Østre Vastaberget","j":172,"w":"m"},
 {"i":954,"n":"Ingeborg Henriksdatter Valkoinen","l":1,"u":[[910,4],[911,4]],"d":"1742 – 1785","y":1742,"e":1785,"h":"Østre Vastaberget","j":172,"w":"f"},
 {"i":955,"n":"Zachris Kallinen","l":2,"u":[],"g":8,"b":0,"d":"c. 1723 – 1811?","y":1723,"e":1811,"h":"Hangaskangas","j":25,"w":"m"},
-{"i":956,"n":"Margeta Stefansdotter Lappalainen","l":2,"u":[],"g":8,"b":0,"d":"c. 1719 – 1790","y":1719,"e":1790,"h":"Hangaskangas","j":25,"w":"f"},
+{"i":956,"n":"Margeta Stefansdotter Lappalainen","l":2,"u":[[2705,0],[2706,0]],"g":8,"b":0,"d":"c. 1719 – 1790","y":1719,"e":1790,"h":"Hangaskangas","j":25,"w":"f"},
 {"i":957,"n":"Johan Zachrisson Kallinen","l":2,"u":[[955,4],[956,4]],"d":"c. 1753","y":1753,"h":"Hangaskangas","j":25,"w":"m"},
 {"i":958,"n":"Zachris Zachrisson Kallinen","l":2,"u":[[955,4],[956,4]],"d":"b. 1757","y":1757,"h":"Hangaskangas","j":25,"w":"m"},
 {"i":959,"n":"Carin Zachrisdotter Kallinen","l":2,"u":[[955,4],[956,4]],"d":"b. 1757","y":1757,"h":"Hangaskangas","j":25,"w":"f"},
@@ -1482,8 +1482,8 @@
 {"i":1480,"n":"Anna Johansdotter Wirckunen","l":3,"u":[],"g":10,"b":0,"d":"1694 – 1768","y":1694,"e":1768,"h":"Pudasjärvi church village","j":90,"w":"f"},
 {"i":1481,"n":"Jacob Henriksson Turkka","l":2,"u":[[1483,0],[1484,1]],"f":"Jacob Henriksson Turkka · Ritola and Lusikka","g":7,"b":0,"d":"c. 1747 – 1824","y":1747,"e":1824,"h":"Muhos","j":73,"w":"m"},
 {"i":1482,"n":"Walborg Thomasdotter Hämälä","l":2,"u":[[1485,0],[1486,0]],"g":7,"b":0,"d":"1750 – 1843","y":1750,"e":1843,"h":"Muhos","j":73,"w":"f"},
-{"i":1483,"n":"Henrik Turkka","l":2,"u":[],"f":"Henrik Turkka · Hakkarala household","g":8,"b":0,"d":"c. 1698 – 1764","y":1698,"e":1764,"h":"Muhos","j":73,"w":"m"},
-{"i":1484,"n":"Walborg","l":2,"u":[],"f":"Walborg · wife of Henrik Turkka","g":8,"b":1,"d":"c. 1699 – 1768","y":1699,"e":1768,"h":"Muhos","j":73,"w":"f"},
+{"i":1483,"n":"Henrik Andersson Turkka","l":2,"u":[[2707,1],[2708,1]],"f":"Henric Andersson Turcka · Heikki Antinpoika · Hakkarala, Muhos","g":8,"b":0,"d":"c. 1698 – 1764","y":1698,"e":1764,"h":"Muhos","j":73,"w":"m"},
+{"i":1484,"n":"Walborg Johansdotter","l":2,"u":[],"f":"Walborg Johansdotter · Valpuri Juhontytär · probable identification of Henrik Turkka’s wife","g":8,"b":1,"d":"c. 1699 – 1768","y":1699,"e":1768,"h":"Muhos","j":73,"w":"f"},
 {"i":1485,"n":"Thomas Henriksson Nissinen","l":2,"u":[[1488,0],[1489,0]],"f":"Thomas Henriksson Nissinen · Hämälä","g":8,"b":0,"d":"c. 1721 – 1765","y":1721,"e":1765,"h":"Hämälä no. 4","j":182,"w":"m"},
 {"i":1486,"n":"Carin Pehrsdotter Hiltunen","l":2,"u":[],"f":"Carin Pehrsdotter Hiltunen · Wesa","g":8,"b":0,"d":"c. 1714 – 1770","y":1714,"e":1770,"h":"Muhos","j":73,"w":"f"},
 {"i":1487,"n":"Hans Mattsson Hämälä","l":2,"u":[],"g":9,"b":0,"d":"c. 1703 – 1743","y":1703,"e":1743,"h":"Hämälä no. 4","j":182,"w":"m"},
@@ -2703,5 +2703,9 @@
 {"i":2701,"n":"Iver Alfsen Loven","l":1,"u":[[2583,0],[2584,1]],"d":"d. by 20 Jun 1776","y":1776,"e":1776,"h":"Loven","w":"m"},
 {"i":2702,"n":"Anne Jacobsdaatter of Jonsrud","l":1,"u":[[1648,0],[1649,0]],"d":"b. c. 1737–1738","y":1737,"h":"Jonsrud","w":"f"},
 {"i":2703,"n":"Jon Aamundsen Dale Tryti","l":1,"u":[],"f":"Jon Aamundsen Dale Tryti (Joen Omundsen Trytti, Jon Åmundsen Dale)","g":9,"b":1,"d":"d. 1727","y":1727,"e":1727,"h":"Tryti","j":222,"w":"m"},
-{"i":2704,"n":"Barbra Ellingsdatter Hove","l":1,"u":[],"f":"Barbra Ellingsdatter Hove (Barbara Ellingsdotter Tryti, Trytti)","g":9,"b":1,"d":"d. by 26 May 1727","y":1727,"e":1727,"h":"Tryti","j":222,"w":"f"}
+{"i":2704,"n":"Barbra Ellingsdatter Hove","l":1,"u":[],"f":"Barbra Ellingsdatter Hove (Barbara Ellingsdotter Tryti, Trytti)","g":9,"b":1,"d":"d. by 26 May 1727","y":1727,"e":1727,"h":"Tryti","j":222,"w":"f"},
+{"i":2705,"n":"Staffan Eliasson Lappalainen","l":2,"u":[],"f":"Staphan Eliasson Lappalainen · Tapani Eliaanpoika · also Stephen Stephensson in reconstructions","g":9,"b":0,"d":"d. Apr 1765","y":1765,"e":1765,"h":"Oulunsuu","w":"m"},
+{"i":2706,"n":"Carin Larsdotter Henttunen","l":2,"u":[],"f":"Carin Larsdotter Hentunen · Kaarina Laurintytär · Karin Thomasdotter Henttu in the 1765 inventory","g":9,"b":0,"d":"d. 1743","y":1743,"e":1743,"h":"Oulunsuu","w":"f"},
+{"i":2707,"n":"Anders Turcka","l":2,"u":[],"f":"Anders Turcka · Antti Turkka · father of Henrik","g":9,"b":1,"d":"d. before 1730","h":"Oulu","w":"m","j":82},
+{"i":2708,"n":"Walborg Hansdotter Töyrä","l":2,"u":[],"f":"Walborg Hansdotter Töyrä · Valpuri Hannuntytär · widow of Anders Turcka","g":9,"b":1,"h":"Oulu","w":"f","j":82}
 ]
