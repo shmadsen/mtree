@@ -10,7 +10,7 @@ function h(tag,props,...kids){
  e.append(...kids.flat(3).filter(k=>k!=null&&k!==false&&k!==''));return e
 }
 // A copy opened straight from a folder can't fetch files, so open.html carries the data in data.js.
-const PACK=new Set(['health','notables','lines','world','open','years','clans','about','find','tales','tour','learn']),cache={},load=n=>cache[n]??=window.DATA?.[n]?Promise.resolve(window.DATA[n]):PACK.has(n)?load('pack').then(p=>p[n]):fetch('data/'+n+'.json?v=icons28b').then(r=>{if(!r.ok)throw Error('Could not load '+n);return r.json()}).catch(e=>{delete cache[n];throw e})
+const PACK=new Set(['health','notables','lines','world','open','years','clans','about','find','tales','tour','learn']),cache={},load=n=>cache[n]??=window.DATA?.[n]?Promise.resolve(window.DATA[n]):PACK.has(n)?load('pack').then(p=>p[n]):fetch('data/'+n+'.json?v=icons29b').then(r=>{if(!r.ok)throw Error('Could not load '+n);return r.json()}).catch(e=>{delete cache[n];throw e})
 // Replace an element's children, leaving out anything empty or false.
 const setKids=(el,...kids)=>(el.replaceChildren(...kids.flat(3).filter(k=>k!=null&&k!==false&&k!=='')),el)
 let P=[],down=[]
@@ -349,7 +349,11 @@ const parents=i=>P[i].u.filter(([,g])=>leads||g<2)
 const behind=(()=>{const m=new Map;return i=>{const k=i+(leads?'L':'');if(!m.has(k)){const s=new Set([i]);for(const c of s)for(const [a] of parents(c))s.add(a);m.set(k,s.size-1)}return m.get(k)}})()
 const GEN=['','Parents','Grandparents','Great-grandparents'],genName=g=>GEN[g]??(g-2)+(['th','st','nd','rd'][(g-2)%100>10&&(g-2)%100<14?0:(g-2)%10]||'th')+' great-grandparents'
 const headName=g=>VIEW.all?genName(g):'Scott’s '+genName(g).toLowerCase()
-const views=(on,i=VIEW.root)=>h('div.seg.views',[['walk','Walk','#walk'+(i===VIEW.root?'':'-'+i)],['tree','Tree','#tree'],['fan','Fan','#fan'+(i===VIEW.root?'':'-'+i)],['lives','Lifetimes','#lives']].map(([k,t,u])=>h('a',{href:u,'aria-current':on===k&&'page'},t)))
+// One family on its own (Scott, 1 Jan 2027: "if i select lake - only lake shows"). The chart starts again at the first person of that
+// family, so the line fills the space. This changes the chart only; the chooser at the top of the page changes the whole site.
+const lineRoot=l=>VIEWS.find(v=>v.one===l)?.root,lineAt=i=>i===VIEW.root?-1:VIEW.lines.length>1?VIEW.lines.find(l=>lineRoot(l)===i)??-1:-1
+const linePick=(kind,i)=>VIEW.lines.length>1&&h('div.lpick',{role:'group','aria-label':'Show one family'},[[-1,VIEW.lines.length>2?'All four':'Both'],...VIEW.lines.map(l=>[l,LINE[l]])].map(([l,n])=>h('a',{href:'#'+(l<0?kind:(kind==='tree'?'root-':'fan-')+lineRoot(l)),style:l<0?null:`--c:var(--l${l})`,'aria-current':lineAt(i)===l&&'true',title:l<0?'Show every family':`Show only the ${n} family`},n)))
+const views=(on,i=VIEW.root)=>h('div.seg.views',[['walk','Walk','#walk'+(i===VIEW.root?'':'-'+i)],['tree','Tree',lineAt(i)<0?'#tree':'#root-'+i],['fan','Fan','#fan'+(i===VIEW.root?'':'-'+i)],['lives','Lifetimes','#lives']].map(([k,t,u])=>h('a',{href:u,'aria-current':on===k&&'page'},t)))
 window.treeViews=views
 const dash=['','8 6','2 6','2 6','1 5']
 const key=()=>h('div.key',...RATING.slice(0,leads?5:2).map((t,g)=>{const s=h('span');s.innerHTML=`<svg width="30" height="8"><path d="M0 4H30" stroke="currentColor" stroke-width="2.4" stroke-dasharray="${dash[g]}"/></svg>`;s.append(t);return s}),h('span.kend',h('i.stop'),'Line ends'),h('span.kend',h('i.stop.lead'),'A lead goes further'),vkey())
@@ -405,9 +409,8 @@ routes.tree=async(id,reroot)=>{
  const fit=()=>glide(view,cam,fitCam(),move)
  const cm=camera(view,cam,move,{min:.12,max:2})
  const dsel=h('select',{id:'depth','aria-label':'Generations to open',onchange:e=>{depth=memo.depth=+e.target.value;open.clear();layout();Object.assign(cam,fitCam());move()}},[...upTo20(2).map(n=>[n,n+' generations']),[99,'Every generation']].map(([v,t])=>h('option',{value:v,selected:v===depth},t)))
- const jumpTo=l=>{const v=nodes.find(v=>v.g+g0===2&&P[v.n].l===l);if(v)glide(view,cam,{k:Math.max(cam.k,.8),x:view.clientWidth*.12-v.x*Math.max(cam.k,.8),y:view.clientHeight/2-v.y*Math.max(cam.k,.8)},move)}
- const bar=h('div.float.bar1',h('h1',i===VIEW.root?'Family tree':'Ancestors of '+P[i].n),views('tree',i),...folded(()=>leads?0:1,dsel,toggle(()=>{layout();move();view.querySelector('.key').replaceWith(key())})),
-  !top?h('a.btn',{href:'#tree'},'Back to '+firstName(VIEW.root)):VIEW.lines.length>1&&h('div.jump',VIEW.lines.map(l=>[LINE[l],l]).map(([n,l])=>h('button',{type:'button',style:`--c:var(--l${l})`,onclick:()=>jumpTo(l)},n))))
+ const bar=h('div.float.bar1',h('h1',i===VIEW.root?'Family tree':lineAt(i)<0?'Ancestors of '+P[i].n:LINE[lineAt(i)]+' family tree'),views('tree',i),linePick('tree',i),...folded(()=>leads?0:1,dsel,toggle(()=>{layout();move();view.querySelector('.key').replaceWith(key())})),
+  !top&&lineAt(i)<0&&h('a.btn',{href:'#tree'},'Back to '+firstName(VIEW.root)))
  layout();view.append(world,heads,zoomer(cm,fit),key(),mm)
  if(kids.length)world.append(...kids.map(([c],n)=>{const y=byPath.get(String(i)).y+(n-(kids.length-1)/2)*54;return h('div.card.slim',{style:`left:0;top:${y-23}px;width:206px;height:46px;${color(P[c])}`},h('a.who',{href:'#root-'+c},face(P[c]),h('span',h('b',P[c].n),h('small','Child'))))}))
  const ro=new ResizeObserver(()=>move())
@@ -453,8 +456,8 @@ routes.fan=async id=>{
  const legend=h('div.key.sw')
  const fit=()=>{const w=view.clientWidth,hh=view.clientHeight,R=out(tall)+10;if(half){const [a,b,c,d]=box4,B=Math.max(d,R0),top=legend.offsetHeight+30,k=Math.min(1.1,(w-40)/(c-a),(hh-top-18)/(B-b));return glide(view,cam,{k,x:w/2-(a+c)/2*k,y:top+(hh-top-18-(B-b)*k)/2-b*k},move,380)}const foot=innerWidth<=700?Math.max(110,legend.offsetHeight+78):110;glide(view,cam,{k:Math.min(w,hh-foot-16)/2/R,x:w/2,y:(hh-foot)/2},move,380)}
  const cm=camera(view,cam,move,{min:.12,max:16});view.append(svg,zoomer(cm,fit),legend);draw()
- const bar=h('div.float.bar1',h('h1',i===VIEW.root?'Ancestor fan':'Ancestors of '+P[i].n),views('fan',i),...folded(()=>(mode!=='family')+(leads?0:1),h('select',{id:'rings','aria-label':'Rings',onchange:e=>{rings=+e.target.value;draw();fit()}},[...upTo20(4),ALL].map(n=>h('option',{value:n,selected:n===rings},n===ALL?'Every generation':n+' generations'))),
-  h('select',{id:'fanby','aria-label':'Color by',onchange:e=>{mode=e.target.value;draw()}},[['family','Color by family'],['proof','Color by proof'],['century','Color by century'],['ends','Show where lines end']].map(([v,t])=>h('option',{value:v},t))),toggle(draw)),i!==VIEW.root&&h('a.btn',{href:'#fan'},'Back to '+firstName(VIEW.root)))
+ const bar=h('div.float.bar1',h('h1',i===VIEW.root?'Ancestor fan':lineAt(i)<0?'Ancestors of '+P[i].n:LINE[lineAt(i)]+' family fan'),views('fan',i),linePick('fan',i),...folded(()=>(mode!=='family')+(leads?0:1),h('select',{id:'rings','aria-label':'Rings',onchange:e=>{rings=+e.target.value;draw();fit()}},[...upTo20(4),ALL].map(n=>h('option',{value:n,selected:n===rings},n===ALL?'Every generation':n+' generations'))),
+  h('select',{id:'fanby','aria-label':'Color by',onchange:e=>{mode=e.target.value;draw()}},[['family','Color by family'],['proof','Color by proof'],['century','Color by century'],['ends','Show where lines end']].map(([v,t])=>h('option',{value:v},t))),toggle(draw)),i!==VIEW.root&&lineAt(i)<0&&h('a.btn',{href:'#fan'},'Back to '+firstName(VIEW.root)))
  box.addEventListener('shut',()=>{sel=null;lit();requestAnimationFrame(fit)})
  return {full:true,view:h('div.stage',bar,h('div.split',view,box)),ready:()=>{const w=view.clientWidth,hh=view.clientHeight;Object.assign(cam,{k:half?.2:.4,x:w/2,y:half?hh*.8:hh/2});fit()}}
 }}
@@ -917,6 +920,116 @@ routes.depth=async id=>{
 }}
 
 ;
+// family.js
+// Family life: nine questions answered from the record each time the page is opened. Scott, 1 Jan 2027: "the bar and goal should be
+// 'what am i learning'... trends, analytics, info about my bloodline". Rules kept here: only ancestors whose links are found in records
+// or probable, only exact dates (day, month and year) that the page does not call doubtful, and every figure counted from the data files.
+const FAMQ=[['parents','Did they grow up with both parents?','Counts the ancestors who lost a mother or a father before they were 16.'],
+ ['grands','Did they know their grandparents?','Counts how many grandparents were still alive when an ancestor turned ten.'],
+ ['namesake','Were children named for a brother or sister who had died?','Finds ancestors who were given the name of a child the family had lost.'],
+ ['baptism','How soon were babies baptized?','Counts the days between birth and baptism, century by century.'],
+ ['wedmonth','What time of year did they marry?','Counts the weddings in the marriage records, month by month.'],
+ ['older','Who was older, the husband or the wife?','Compares the birth dates of husbands and wives.'],
+ ['together','Did husbands and wives die close together?','Compares the death dates of husbands and wives.']]
+const FAMQ2=[['soldiers','Did any of them serve as soldiers?','Lists the ancestors whose line of work names an army, a navy or a regiment.'],
+ ['women','What work did the women do?','Reads what the records say about the women’s work, and how seldom they say it.']]
+{const MO='JanFebMarAprMayJunJulAugSepOctNovDec',DOUBT=/\bor \d|disputed|probabl|candidate|under review|\?|uncertain|possibl|perhaps|either/i
+ const day=(y,m,d)=>{const t=Date.UTC(y,m-1,d),x=new Date(t);return x.getUTCMonth()===m-1&&y>1000?{t,y,m,d}:null}
+ // "18 Sep 1798, Pudasjärvi" and "1775-06-09 · …" are exact. "about 1732", "Buried 3 May 1714" and a date the page doubts are not.
+ const exact=s=>{s=String(s||'').trim();let m=/^(\d{1,2})(?:st|nd|rd|th)? ([A-Z][a-z]{2})[a-z]*\.? (\d{4})\b/.exec(s);if(m){const k=MO.indexOf(m[2]);return k<0||k%3?null:day(+m[3],k/3+1,+m[1])}m=/^(\d{4})-(\d\d)-(\d\d)\b/.exec(s);return m?day(+m[1],+m[2],+m[3]):null}
+ const sure=s=>s&&!DOUBT.test(s)?exact(s):null,gap=(a,b)=>Math.round((b.t-a.t)/864e5),yrs=(a,b)=>(b.t-a.t)/864e5/365.2425,mid=a=>{const s=[...a].sort((x,y)=>x-y),n=s.length;return n?n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2:0}
+ const MN=['January','February','March','April','May','June','July','August','September','October','November','December'],said=d=>`${d.d} ${MN[d.m-1]} ${d.y}`
+ const memo=new Map
+ window.famFacts=()=>{if(memo.has(VIEW))return memo.get(VIEW);const p=count();memo.set(VIEW,p);p.catch(()=>memo.delete(VIEW));return p}
+ async function count(){
+  const files=await Promise.all(Array.from({length:Math.floor((P.length-1)/200)+1},(_,k)=>load('d'+k).catch(()=>[]))),D=new Map;for(const f of files)for(const x of f)D.set(x.i,x)
+  const R=await load('records').catch(()=>[]),root=VIEW.root,acc=new Set([root]);for(const i of acc)for(const [a,g] of P[i].u)if(g<2&&P[a]&&P[a].m==null)acc.add(a)
+  if(VIEW.one==null)acc.delete(root);const A=[...acc].filter(i=>!P[i].x&&i!==364),par=i=>P[i].u.filter(u=>u[1]<2&&P[u[0]]?.m==null).map(u=>u[0])
+  const B=i=>sure(D.get(i)?.born),X=i=>sure(D.get(i)?.died),F={n:A.length}
+  // 1. A parent lost before 16: the child's birth and both parents' deaths are exact.
+  {const rows=[];for(const i of A){const b=B(i),ps=par(i);if(!b||ps.length!==2)continue;const x=ps.map(X);if(!x[0]||!x[1])continue;const at=ps.map((p,k)=>[p,yrs(b,x[k])]).filter(v=>v[1]<16);rows.push({i,at})}
+   const lost=rows.filter(r=>r.at.length),sex=w=>lost.filter(r=>r.at.some(v=>P[v[0]].w===w)).length;F.parents={n:rows.length,lost,both:lost.filter(r=>r.at.length===2).length,mother:sex('f'),father:sex('m')}}
+  // 2. Grandparents alive at ten: all four death dates are exact.
+  {const rows=[];for(const i of A){const b=B(i),ps=par(i);if(!b||ps.length!==2)continue;const gp=ps.flatMap(par);if(gp.length!==4)continue;const x=gp.map(X);if(x.some(v=>!v))continue;const ten=day(b.y+10,b.m,b.m===2&&b.d===29?28:b.d);rows.push({i,ten:x.filter(v=>v.t>ten.t).length,born:x.filter(v=>v.t>b.t).length})}
+   F.grands={n:rows.length,rows}}
+  // 3. Named for a dead brother or sister: same two parents, same first name, and the older child died before this one was born.
+  {const first=i=>fold(norm(firstName(i))),rows=[];for(const i of A){const p=P[i],ps=par(i).sort((a,b)=>a-b);if(ps.length!==2||!p.y||DOUBT.test(D.get(i)?.born||''))continue
+    const sibs=[...new Set(ps.flatMap(a=>down[a].map(k=>k[0])))].filter(s=>{const q=P[s];if(s===i||q.m!=null||!q.y||!q.e||q.y>=p.y||q.e>p.y)return false;const u=q.u.filter(u=>u[1]<2||u[1]===4).map(u=>u[0]).sort((a,b)=>a-b);return u.length===2&&u[0]===ps[0]&&u[1]===ps[1]&&first(s)===first(i)})
+    if(sibs.length)rows.push({i,sibs:sibs.sort((a,b)=>P[a].y-P[b].y)})}
+   F.namesake={rows:rows.sort((a,b)=>P[b.i].y-P[a.i].y)}}
+  // Couples: the father and mother of an ancestor.
+  const seen=new Set,couples=[];for(const i of [...A,...(acc.has(root)||VIEW.one!=null?[]:[root])]){const ps=par(i);if(ps.length!==2)continue;const m=ps.find(q=>P[q].w==='m'),f=ps.find(q=>P[q].w==='f');if(m==null||f==null||seen.has(m+'-'+f)||P[m].x||P[f].x)continue;seen.add(m+'-'+f);couples.push([m,f])}
+  // 4. Died close together.  5. Who was older.
+  {const rows=couples.map(([m,f])=>({m,f,a:X(m),b:X(f)})).filter(r=>r.a&&r.b).map(r=>({...r,days:Math.abs(gap(r.a,r.b)),told:/epitaph|reported/i.test((D.get(r.m)?.died||'')+(D.get(r.f)?.died||''))}))
+   F.together={n:rows.length,close:rows.filter(r=>r.days<=21).sort((a,b)=>a.days-b.days),wife:rows.filter(r=>r.b.t>r.a.t).length,husband:rows.filter(r=>r.a.t>r.b.t).length,alone:mid(rows.map(r=>r.days/365.2425)),month:rows.filter(r=>r.a.d===r.b.d&&r.days>27&&r.days<32).length}
+   const ages=couples.map(([m,f])=>({m,f,a:B(m),b:B(f)})).filter(r=>r.a&&r.b).map(r=>({...r,by:yrs(r.a,r.b)})).sort((a,b)=>a.by-b.by)
+   F.older={n:ages.length,rows:ages,wife:ages.filter(r=>r.by<0).length,mid:mid(ages.map(r=>r.by))}}
+  // 9. Days from birth to baptism.
+  {const rows=[];for(const i of A){const b=B(i),d=D.get(i);if(!b)continue;let t=sure(d.baptized);if(!t){const m=/baptized (\d{1,2} [A-Z][a-z]+)( \d{4})?/.exec(d.born||'');if(m){t=exact(m[1]+(m[2]||' '+b.y));if(t&&!m[2]&&t.t<b.t)t=exact(m[1]+' '+(b.y+1))}}if(t&&t.t>=b.t&&gap(b,t)<400)rows.push({i,days:gap(b,t),y:b.y})}
+   F.baptism={n:rows.length,rows:rows.sort((a,b)=>a.days-b.days)}}
+  // 10. Weddings by month, from the marriage records that name an ancestor and give the full date.
+  {const by=new Map,FULL=/(\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* (\d{4})/g,put=(d,bet)=>{if(!d)return;const k=d.y+'-'+d.m+'-'+d.d;by.set(k,{d,bet:by.has(k)?by.get(k).bet&&bet:bet})}
+   for(const r of R){if(r.k!=='Marriage'||!(r.ids||[]).some(i=>acc.has(i)))continue;const m=[...String(r.t).matchAll(FULL)].pop();if(m)put(day(+m[3],MO.indexOf(m[2].slice(0,3))/3+1,+m[1]),/betroth|banns|engage/i.test(r.t))}
+   for(const i of A){const s=D.get(i)?.marriageRecord;if(!s||DOUBT.test(s))continue;const m=/married (\d{1,2} [A-Z][a-z]+ \d{4})/.exec(s);put(m?exact(m[1]):exact(s),!m&&/^Betroth/i.test(s))}
+   const all=[...by.values()],wed=all.filter(x=>!x.bet);F.wedmonth={n:wed.length,bet:all.length-wed.length,months:MN.map((t,k)=>[t,wed.filter(x=>x.d.m===k+1).length])}}
+  // 7. Soldiers, from the line of work on the page.
+  {const WAR=/\b(soldier|dragoon|navy|army|lieutenant|captain|major|colonel|commandant|regiment|sergeant|corporal|musketeer)\b/i;F.soldiers={rows:A.filter(i=>{const w=D.get(i)?.work||'';return WAR.test(w)&&!/servant to/i.test(w)}).map(i=>({i,w:D.get(i).work})).sort((a,b)=>(P[a.i].y||0)-(P[b.i].y||0))}}
+  // 8. What the records say about the women's work.
+  {const KIND=[['Midwife',/midwife/i],['Weaver',/weaver/i],['Teacher, shop and factory work',/teacher|cashier|factory/i],['Widow or tenant at the head of a farm',/head of|tenant farmer|farm widow|widow and head/i],['In service',/\bmaid\b|servant|in service|housekeeper/i],['Farm wife',/farm wife|farmer.s wife|farm mistress|wife of/i]]
+   const sex=w=>A.filter(i=>P[i].w===w),has=a=>a.filter(i=>D.get(i)?.work),fem=sex('f'),men=sex('m'),groups=KIND.map(([t])=>({t,ids:[]}));let other=0
+   for(const i of has(fem)){const w=D.get(i).work,k=KIND.findIndex(x=>x[1].test(w));k<0?other++:groups[k].ids.push({i,w})}
+   F.women={fem:fem.length,men:men.length,menWork:has(men).length,named:groups.reduce((n,g)=>n+g.ids.length,0),other,groups}}
+  return F}
+ const age=(v,w)=>{const a=v[1],who=P[v[0]].w==='f'?'mother':'father',her=w==='f'?'her':w==='m'?'his':'their';if(a<0)return `${her} ${who} died before the birth`;const wk=Math.round(a*52.18),mo=Math.round(a*12);return `lost ${her} ${who} at ${a<.16?(wk<2?'one week':wk+' weeks'):a<1?mo+' months':Math.floor(a)}`}
+ const NUMW=['no','one','two','three','four','five','six','seven','eight','nine','ten'],cap=s=>s[0].toUpperCase()+s.slice(1),more=(items,n=8)=>{const box=plist(items.slice(0,n));return [box,items.length>n&&h('p',{style:'margin-top:14px'},h('button.btn',{type:'button',onclick:e=>{box.append(...items.slice(n).map(x=>h('li',x)));e.currentTarget.parentNode.remove()}},`Show all ${items.length}`))]}
+ const big=(n,t,p)=>h('div',h('b.big',String(n)),h('h3',t),h('p',p)),limits=(...p)=>h('div.why',h('h3','How this was counted'),p.filter(Boolean).map(t=>h('p',t))),pair=r=>[h('a',{href:'#person-'+r.m},P[r.m].n),' and ',h('a',{href:'#person-'+r.f},P[r.f].n)]
+ const few=n=>h('p.soft',{style:'margin-top:18px'},n?`Only ${n} in this family have dates good enough to count. Choose Everyone at the top for the full picture.`:'No one in this family has dates good enough to count yet. Choose Everyone at the top.')
+ const DRAW={
+  parents:({parents:f},T)=>({head:f.lost.length?`${f.lost.length} of ${f.n} lost a parent before they were 16`:'Too few exact dates to say',lede:`For ${f.n} ancestors the record has the exact day of birth and the exact day both parents died. ${cap(NUMW[f.both]||String(f.both))} of them lost both parents as children.`,
+   body:f.n<8?few(f.n):[h('div.facts3',big(f.mother,'lost their mother','Often in or soon after childbirth. The father usually married again within a year or two, because a farm could not run without a wife.'),big(f.father,'lost their father','The widow often married again too, and the children grew up with a stepfather on the same farm.'),big(f.n-f.lost.length,'had both parents at 16',`That is ${T.pc(f.n-f.lost.length,f.n)} of the ${f.n}.`)),
+    h('h3',{style:'margin-top:34px'},'Who they were, closest to you first'),more(f.lost.sort((a,b)=>(P[a.i].g??99)-(P[b.i].g??99)||(P[b.i].y||0)-(P[a.i].y||0)).map(r=>plink(r.i,r.at.map(v=>age(v,P[r.i].w)).join(' and ').replace(/ and lost (her|his|their) /,' and $1 ')))),
+    limits('Only ancestors with an exact date for all three events are counted, so most of them lived after 1700. The very early losses are the hardest to find in the books, so the true share is likely higher.','These are the children who lived to have children of their own. Nothing here counts their brothers and sisters.')]}),
+  grands:({grands:f},T)=>{const at=k=>f.rows.filter(r=>r.ten===k).length,some=f.n-at(0),four=f.rows.filter(r=>r.ten===4);return {head:f.n?`${some} of ${f.n} had a grandparent alive when they turned ten`:'Too few exact dates to say',lede:`For ${f.n} ancestors the record has the exact day of birth and the exact day all four grandparents died.`,
+   body:f.n<8?few(f.n):[h('div.duo2',{style:'margin-top:22px'},h('div',h('h3','Grandparents alive at age ten'),T.rowsOf([0,1,2,3,4].map(k=>[k===0?'None':cap(NUMW[k]),at(k)])),T.nums(['Grandparents alive','At birth','At age ten'],[0,1,2,3,4].map(k=>[k,f.rows.filter(r=>r.born===k).length,at(k)]))),
+     h('div',h('h3',four.length?`All four at ten: ${four.length}`:'Nobody had all four at ten'),four.length?plist(four.map(r=>plink(r.i))):'',h('p',{style:'margin-top:14px'},`At birth, ${f.rows.filter(r=>r.born===4).length} of the ${f.n} still had all four, and ${f.rows.filter(r=>r.born>=2).length} had at least two.`))),
+    limits('Alive does not mean nearby. A grandparent could live on the same farm or three parishes away, and the record rarely says which.',`${f.n} is a small group. It takes seven exact dates for one ancestor to be counted.`)]}},
+  namesake:({namesake:f})=>{const n=f.rows.length,fam=LINE.map((t,l)=>[t,f.rows.filter(r=>P[r.i].l===l).length]).filter(x=>x[1]);return {head:n?`${n} ancestor${n>1?'s':''} carried the name of a brother or sister who had died`:'None found so far',lede:'When a child died, the next baby of the same sex was often given the same name. The name belonged to the grandparent it honoured, and the family gave it again.',
+   body:[n?plist(f.rows.map(r=>{const s=r.sibs,sis=P[s[0]].w==='f'?'sister':P[s[0]].w==='m'?'brother':'brother or sister',last=s[s.length-1];return [plink(r.i,s.length>1?`the ${['','second','third','fourth'][s.length]||'next'} ${firstName(r.i)} in the family`:`named after a ${sis} who died in ${P[last].e}`),h('p.small.soft.under',s.length>1?'The earlier children: ':'The earlier child: ',s.map((x,k)=>[k?', ':'',h('a',{href:'#person-'+x},P[x].n),' (',dates(P[x]),')']))]})):few(0),
+    limits('Counted only where both children have the same two parents, the same first name, and the older one died before the younger was born.',n?`So far: ${fam.map(x=>x[0]+' '+x[1]).join(', ')}. They turn up where the brothers and sisters of an ancestor have been read closely, so more are likely as that work goes on.`:'They turn up where the brothers and sisters of an ancestor have been read closely.')]}},
+  baptism:({baptism:f},T)=>{const per=T.PER.map(([t,a,b])=>[t,f.rows.filter(r=>r.y>=a&&r.y<b).map(r=>r.days)]).filter(x=>x[1].length>2),m=Math.round(mid(f.rows.map(r=>r.days))),same=f.rows.filter(r=>!r.days),last=f.rows[f.rows.length-1],wk=f.rows.filter(r=>r.days<=8).length
+   return {head:f.n?`Half were baptized within ${m} day${m===1?'':'s'} of birth`:'Too few exact dates to say',lede:`${f.n} ancestors have an exact date for both the birth and the baptism. ${wk} of them were baptized within eight days.`,
+   body:f.n<8?few(f.n):[h('div.duo2',{style:'margin-top:22px'},h('div',h('h3','Middle wait in days, by year of birth'),T.rowsOf(per.map(([t,a])=>[t,Math.round(mid(a))]),null,1),T.nums(['Born','Ancestors','Middle wait in days','Longest'],per.map(([t,a])=>[t,a.length,Math.round(mid(a)),Math.max(...a)]))),
+     h('div',h('h3','The shortest and the longest'),h('p',same.length?`${cap(NUMW[same.length]||String(same.length))} ${same.length===1?'was':'were'} baptized on the day of birth: `:'',same.map((r,k)=>[k?', ':'',h('a',{href:'#person-'+r.i},P[r.i].n)]),same.length?'. ':'',last&&last.days>30?[h('a',{href:'#person-'+last.i},P[last.i].n),` waited ${last.days} days.`]:''))),
+    h('div.why',h('h3','Why so fast'),h('p','Church law in Sweden and Finland from 1686, and in Denmark and Norway from the 1680s, told parents to bring a child to baptism within about eight days. A weak baby was baptized at home the same day, by the midwife or a neighbor, and the pastor confirmed it later.'),h('p','The rule was relaxed in the 1800s, and families began to wait for good weather, for godparents, or for the mother to be well enough to come.')),
+    limits('The days run from the date of birth to the date of baptism, where the page gives both in full.')]}},
+  wedmonth:({wedmonth:f},T)=>{const c=k=>f.months[k][1],cold=[9,10,11,0,1,2].reduce((n,k)=>n+c(k),0),warm=c(6)+c(7)+c(8),top=[...f.months].sort((a,b)=>b[1]-a[1])[0];return {head:f.n>9?`${cold} of ${f.n} weddings fell between October and March`:'Too few dated weddings to say',lede:`The marriage records that name an ancestor hold ${f.n} weddings with the full date. ${top[0]} has the most, with ${top[1]}. July, August and September together have ${warm}.`,
+   body:f.n<10?few(f.n):[h('div',{style:'max-width:760px'},T.cols(f.months,{unit:'weddings'}),T.nums(['Month','Weddings'],f.months)),
+    h('div.why',h('h3','Why'),h('p','Late autumn and winter were the slack season on a farm. The harvest was in, the autumn slaughter had filled the larder, and farmhands changed places in the autumn, which was also when a young couple could take over a holding. A wedding in July, August or September cost workdays at hay and harvest.')),
+    limits(`Counted from the marriage records that name an ancestor and give the day, month and year. Each wedding is counted once.${f.bet?` ${cap(NUMW[f.bet]||String(f.bet))} more ${f.bet===1?'record is a betrothal':'records are betrothals'}, which came weeks before the wedding, and ${f.bet===1?'is':'are'} left out.`:''}`)]}},
+  older:({older:f},T)=>{const g=Math.abs(f.mid),say=g<.75?'less than a year':g<1.25?'about a year':g<1.75?'about a year and a half':g<2.25?'about two years':g<2.75?'about two and a half years':`about ${NUMW[Math.round(g)]||Math.round(g)} years`,w=f.rows[0],m=f.rows[f.rows.length-1],bins=[['Wife older by 5 years or more',r=>r.by<=-5],['Wife older by less than 5',r=>r.by>-5&&r.by<0],['Husband older by less than 5',r=>r.by>=0&&r.by<5],['Husband older by 5 to 9',r=>r.by>=5&&r.by<10],['Husband older by 10 or more',r=>r.by>=10]].map(([t,fn])=>[t,f.rows.filter(fn).length])
+   return {head:f.n>7?`The ${f.mid<0?'wife':'husband'} was usually older, by ${say}`:'Too few exact dates to say',lede:`${f.n} couples have an exact birth date for both. In ${f.wife} of them the wife was the older one.`,
+   body:f.n<8?few(f.n):[h('div.duo2',{style:'margin-top:22px'},h('div',T.rowsOf(bins,null,1),T.nums(['Gap','Couples'],bins)),
+     h('div',h('h3','The widest gaps'),h('p',pair(w),`: she was ${Math.floor(-w.by)} years older.`),h('p',{style:'margin-top:10px'},pair(m),`: he was ${Math.floor(m.by)} years older.`),h('p.soft',{style:'margin-top:14px'},'A wide gap usually means a second marriage. A widow with a farm often married a younger man, and a widower a younger woman.'))),
+    limits('A couple here is the father and mother of an ancestor. Both birth dates have to be exact, so this leans toward couples born after 1700.')]}},
+  together:({together:f},T)=>{const k=f.close.length,span=d=>d?d===1?'one day apart':d+' days apart':'on the same day';return {head:f.n>7?`${cap(NUMW[k]||String(k))} couple${k===1?'':'s'} died within three weeks of each other`:'Too few exact dates to say',lede:`${f.n} couples have an exact death date for both. In most of them, one lived on for years: the middle wait was ${Math.round(f.alone)} years.`,
+   body:f.n<8?few(f.n):[k?[h('h3',{style:'margin-top:26px'},'Gone within three weeks'),h('ul.brief',{style:'margin-top:10px'},f.close.map(r=>h('li',pair(r),r.days?`, ${span(r.days)} in ${(d=>MN[d.m-1]+' '+d.y)(r.a.t<r.b.t?r.a:r.b)}.`:`, on the same day, ${said(r.a)}.`,r.told?' The date comes from a later account, not a burial book.':''))),h('p.soft',{style:'margin-top:12px;max-width:72ch'},'Two deaths in one house within days usually meant a fever that went through the farm. The burial books seldom name it.')]:'',
+    h('div.facts3',big(f.wife,'wives outlived their husbands',`${T.pc(f.wife,f.n)} of the ${f.n} couples.`),big(f.husband,'husbands outlived their wives',`${T.pc(f.husband,f.n)} of the ${f.n}.`),big(Math.round(f.alone),'years, the middle wait','Half of the widows and widowers lived longer than this after the death, and half less. Many married again.')),
+    limits('A couple here is the father and mother of an ancestor, whether or not either had another marriage. Both death dates have to be exact.',f.month&&`${cap(NUMW[f.month]||String(f.month))} couple${f.month>1?'s have':' has'} dates exactly one month apart. That can be a copying slip, so ${f.month>1?'they are':'it is'} not listed until the burial book is checked.`)]}},
+  soldiers:({soldiers:f})=>{const n=f.rows.length,a=f.rows[0],z=f.rows[n-1];return {head:n?`At least ${n} ancestor${n>1?'s':''} served as soldiers`:'None named so far',lede:n>1?`The earliest on record is ${P[a.i].n} (${dates(P[a.i])}) and the latest is ${P[z.i].n} (${dates(P[z.i])}).`:n?'One page in this family names military service.':'No page in this family names an army, a navy or a regiment as a line of work.',
+   body:[n?more(f.rows.map(r=>[plink(r.i,'',P[r.i].b||undefined),h('p.small.under',r.w)]),12):'',
+    h('div.why',h('h3','Why so many were soldiers for a time'),h('p','In Sweden and Finland a group of farms kept one soldier between them and gave him a croft to live on. He drilled a few weeks a year and farmed the rest. In Denmark the estates chose young men from their tenant farms for the militia, and in Norway the farms did the same by district.')),
+    limits('Counted from the line of work written on each ancestor’s page. Men who are only matched to a name in a muster roll are not counted yet, so the true number is higher.','Where the line from you to the soldier is not fully proven, he is marked Probable here.')]}},
+  women:({women:f},T)=>({head:`The records name the work of ${f.named} of ${f.fem} women`,lede:`For the men it is ${f.menWork} of ${f.men}. Pastors and census takers wrote down the husband’s work and listed the wife under him, so most of what the women did was never recorded.`,
+   body:[f.groups.filter(g=>g.ids.length).map(g=>[h('h3',{style:'margin-top:28px'},`${g.t} (${g.ids.length})`),more(g.ids.sort((a,b)=>(P[b.i].y||0)-(P[a.i].y||0)).map(r=>plink(r.i,r.w.length>90?r.w.slice(0,r.w.lastIndexOf(' ',86))+'…':r.w)),6)]),
+    h('div.why',h('h3','What “farm wife” covered'),h('p','Milking and the dairy, brewing, baking, spinning and weaving, the kitchen garden, the hens, the care of the sick and the children, and field work at hay and harvest. When the husband died the widow ran the farm, often for years, and the tax rolls then list her by name.')),
+    limits('A woman is counted where the line of work on her page names what she did.'+(f.other?` ${cap(NUMW[f.other]||String(f.other))} more ${f.other===1?'page gives':'pages give'} only where she lived.`:''))]})}
+ // One section per question. The answer is counted when the question is opened, because it needs every person's page.
+ window.familySects=(sect,at,T)=>[...FAMQ,...FAMQ2].map(([id,q,tease])=>{const box=h('div',at===id&&h('p.soft',{style:'margin-top:18px'},'Counting from the record…')),lede=h('p.lede',tease),s=sect(id,q,lede,box)
+  if(at===id)famFacts().then(F=>{const r=DRAW[id](F,T),t=s.querySelector('h1,h2');if(t)t.textContent=r.head;lede.textContent=r.lede;box.replaceChildren(...[r.body].flat(9).filter(x=>x!=null&&x!==''&&x!==false).map(x=>typeof x==='string'?document.createTextNode(x):x))}).catch(()=>box.replaceChildren(h('p.soft','The record could not be loaded. Check the connection and open the page again.')))
+  return s})
+}
+
+;
 // learn.js
 // Learn: what the record shows when it is counted.
 {const MN=['January','February','March','April','May','June','July','August','September','October','November','December'],pc=(a,b)=>b?Math.round(a/b*100)+'%':'0%',st={l:-1,name:null}
@@ -1041,7 +1154,8 @@ const saidSects=S=>{const of=(...k)=>S.filter(r=>k.includes(r.k)),looks=of('Look
   saidSect('said','What did people say about them?','Very little was written, so each line is given whole. Only what a record, a newspaper or a person of their own time said or reported is kept here.',told),
   saidSect('groups','What did they belong to?','Regiments, the burghers of a town, churches, boards and societies. A person counts as a member only where a record names them, and the rest is marked as background.',grp),
   saidSect('land','Who claimed land in America?',`${NUM[land.length]||land.length} homestead patents are found so far. ${NUM[sure]||sure} name the ancestor plainly and ${(NUM[land.length-sure]||String(land.length-sure)).toLowerCase()} are probably theirs. A homestead was public land, most often 160 acres, that became the settler’s own after years of living on it and farming it.`,land)]}
-const LQ=[['Their lives',[['names','What were they called?'],['work','What did they do for a living?'],['lives','How long did they live?'],['gens','How long is a generation?'],['twins','Were there twins?'],['kin','Why are some ancestors in the tree twice?'],['book','Who was the oldest, and who had the most children?']]],
+const LQ=[['Their lives',[['names','What were they called?'],['work','What did they do for a living?'],FAMQ2[1].slice(0,2),FAMQ2[0].slice(0,2),['lives','How long did they live?'],['gens','How long is a generation?'],['twins','Were there twins?'],['kin','Why are some ancestors in the tree twice?'],['book','Who was the oldest, and who had the most children?']]],
+ ['Family life',FAMQ.map(q=>q.slice(0,2))],
  ['What they were like',[['looks','What did they look like?'],['made','What did they make and build?'],['said','What did people say about them?'],['groups','What did they belong to?']]],
  ['Hard times',[['seasons','When in the year were they born, and when did they die?'],['hard','Did famine and war reach them?'],['causes','What did they die of?'],['jail','Was anyone in prison?']]],
  ['Where and how they lived',[['where','Which places held the most of them?'],['america','Why did they come to America?'],['land','Who claimed land in America?'],['viking','Did they live in Viking country?'],['finds','What was found on the family’s farms?'],['clans','Were they part of a clan?'],['oldwords','What do the old words mean?']]]]
@@ -1087,7 +1201,7 @@ routes.learn=async at=>{
   causeSect(HE),twinSect(HE,L),
  h('section.band.wash.lsec',{id:'learn-work'},h('h2','Nearly everyone farmed'),h('p.lede',`${work.n} ancestors have their work written down.`),h('div.duo2',{style:'margin-top:20px'},h('div',rowsOf(work.rows.map(r=>[r[0],r[1]]),null,1),nums(['Work','Ancestors'],work.rows.map(r=>[r[0],r[1]]))),h('div.why',{style:'margin-top:0'},h('h3','What the work words mean'),h('p','Cottager, lay judge, lodger, sheriff: the pages use the English word, and a tap on it shows the word in the record.'),h('p',h('a.btn',{href:'#learn-oldwords'},'See all the old words'))))),
   jailSect(L.jail),bookSect(L.book),
-  kinSect(L,sect),
+  kinSect(L,sect),...familySects(sect,at,{cols,rowsOf,nums,pc,PER}),
   h('section.band.wash.lsec',{id:'learn-where'},h('h2',`${L.homeCount} home places, and a few that hold many`),h('p.lede','Farms and villages where the most ancestors were born or lived.'),h('div',{style:'margin-top:18px;max-width:720px'},rowsOf(L.homes.map(r=>[r[0],r[1],r[2]!=null?()=>{location.hash='atlas-'+r[2]}:null]),null,1)),h('p.row',{style:'margin-top:16px'},h('a.btn.solid',{href:'#tour'},'Tour these places'),h('a.btn',{href:'#atlas'},'Open the map'))),
   americaSect((await load('clans')).america),vikingSect(L.viking,PL.places),findsSect((await load('clans')).finds,await load('media'),PL.places),clanSect(await load('clans'),await load('media')),...saidSects((await load('clans')).said),
 wordSect(),
