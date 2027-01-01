@@ -10,7 +10,7 @@ function h(tag,props,...kids){
  e.append(...kids.flat(3).filter(k=>k!=null&&k!==false&&k!==''));return e
 }
 // A copy opened straight from a folder can't fetch files, so open.html carries the data in data.js.
-const PACK=new Set(['health','notables','lines','world','open','years','clans','about','find','tales','tour','learn']),cache={},load=n=>cache[n]??=window.DATA?.[n]?Promise.resolve(window.DATA[n]):PACK.has(n)?load('pack').then(p=>p[n]):fetch('data/'+n+'.json?v=sweeps19a').then(r=>{if(!r.ok)throw Error('Could not load '+n);return r.json()}).catch(e=>{delete cache[n];throw e})
+const PACK=new Set(['health','notables','lines','world','open','years','clans','about','find','tales','tour','learn']),cache={},load=n=>cache[n]??=window.DATA?.[n]?Promise.resolve(window.DATA[n]):PACK.has(n)?load('pack').then(p=>p[n]):fetch('data/'+n+'.json?v=sweeps20a').then(r=>{if(!r.ok)throw Error('Could not load '+n);return r.json()}).catch(e=>{delete cache[n];throw e})
 // Replace an element's children, leaving out anything empty or false.
 const setKids=(el,...kids)=>(el.replaceChildren(...kids.flat(3).filter(k=>k!=null&&k!==false&&k!=='')),el)
 let P=[],down=[]
@@ -679,7 +679,7 @@ routes.atlas=async(id,tripId,one)=>{
 // depth.js
 // How far back each line goes, and where it ends.
 {const GOAL_G=GOAL,ns='http://www.w3.org/2000/svg'
-const settled=p=>p.u.filter(([,g])=>g<2),leadsOf=p=>p.u.filter(([,g])=>g===2||g===3)
+const settled=p=>p.u.filter(([,g])=>g<2),leadsOf=p=>p.u.filter(([,g])=>g===2||g===3||g===4)
 // A line ends at a settled ancestor with no settled parent. Living people are never line ends.
 window.lineEnd=p=>p.g>0&&p.b<2&&!settled(p).length
 window.lineLead=p=>leadsOf(p).length>0
@@ -695,7 +695,7 @@ routes.depth=async id=>{
  // GOAL_Y is about when generation 23 lived, at the pace of this tree (learn.mjs).
  const [O,{pace}]=await Promise.all([load('open'),load('learn')]),GOAL_Y=Math.round(pace.at23/10)*10,next=new Map;for(const o of O)if(o.g>1)next.set(o.c,[...(next.get(o.c)||[]),o])
  st.root=id&&P[+id]&&P[+id].g!=null?+id:364
- const whole=[...lineage(364).values()].filter(n=>n.d),ends=whole.map(n=>P[n.i]).filter(lineEnd),one=whole.map(n=>P[n.i]).filter(p=>p.g>1&&settled(p).length===1),deep=Math.max(...whole.map(n=>P[n.i].g)),reach=Math.max(...[...lineage(364,true).values()].map(n=>n.d)),old=whole.map(n=>P[n.i]).filter(p=>p.y).sort((a,b)=>a.y-b.y)[0]
+ const whole=[...lineage(364).values()].filter(n=>n.d),ends=whole.map(n=>P[n.i]).filter(lineEnd),one=whole.map(n=>P[n.i]).filter(p=>p.g>1&&settled(p).length===1),deep=Math.max(...whole.map(n=>P[n.i].g??n.d)),reach=Math.max(...[...lineage(364,true).values()].map(n=>n.d)),old=whole.map(n=>P[n.i]).filter(p=>p.y).sort((a,b)=>a.y-b.y)[0]
  const chart=h('div.icicle'),crumb=h('div.row'),list=h('div'),table=h('div'),branch=lineage(st.root),inBranch=p=>branch.has(p.i)
  function draw(){
   const W=Math.max(chart.clientWidth,320),phone=W<620,L=phone?34:58,H=phone?460:570,T=8,at=lineage(st.root,true),base=P[st.root].g||0,all=[...at.values()],yr=st.by==='year'
@@ -717,12 +717,13 @@ routes.depth=async id=>{
    if(n.w0>42&&hh>15&&n.ok){const cap=Math.floor((n.w0-8)/7),w=p.n.split(' '),t=p.n.length<=cap?p.n:w[0].length<=cap?w[0]:'';if(t)put('text',{x:n.x+(n.w0-gap)/2,y:n.top+Math.min(hh/2,22)+5,class:'nm'},t)}}
   const gy=yr?py(GOAL_Y):(py(GOAL_G)+py(GOAL_G+1))/2;if(yr||GOAL_G>=base){put('path',{d:`M${L} ${gy}H${W}`,class:'goal'});put('text',{x:L-9,y:gy+5,class:'ax on'},yr?GOAL_Y:GOAL_G);const s=yr?`Goal: generation ${GOAL}, about ${GOAL_Y}`:'Goal: generation '+GOAL;put('rect',{x:L+8,y:gy-13,width:s.length*7.7+16,height:26,rx:13,class:'gb'});put('text',{x:L+16+s.length*7.7/2,y:gy+5,class:'gt'},s)}
   const hit=e=>{const i=e.target.dataset?.p;return i&&at.get(+i)}
-  svg.addEventListener('mousemove',e=>{const n=hit(e);if(!n)return tip();const p=P[n.i];tip(e,h('b',p.n),h('span',[dates(p)||(p.x?'Living':'Dates unknown'),p.h].filter(Boolean).join(', ')),h('span',n.d+base?'Generation '+(n.d+base):''),!n.ok?h('span','Not settled: '+RATING[n.r<2?3:n.r]+(n.r<2?' or Lead lower on this line':'')):lineEnd(p)?h('span','This line ends here.'+(lineLead(p)?' A lead goes further.':'')):!n.kids.length&&settled(p).length?h('span','Parents are drawn on another line.'):'')})
+  svg.addEventListener('mousemove',e=>{const n=hit(e);if(!n)return tip();const p=P[n.i];tip(e,h('b',p.n),h('span',[dates(p)||(p.x?'Living':'Dates unknown'),p.h].filter(Boolean).join(', ')),h('span',n.d+base?'Generation '+(n.d+base):''),!n.ok?h('span','Not settled: '+RATING[n.r<2?3:n.r]+(n.r<2?' or Lead lower on this line':'')+'. This lead reaches generation '+leadReach(n)+'.'):lineEnd(p)?h('span','This line ends here.'+(lineLead(p)?' A lead goes further.':'')):!n.kids.length&&settled(p).length?h('span','Parents are drawn on another line.'):'')})
   svg.addEventListener('mouseleave',()=>tip())
   svg.addEventListener('click',e=>{const n=hit(e);if(!n)return;tip();location.hash=n.i===st.root||!n.kids.length?'#person-'+n.i:'#depth-'+n.i})
   chart.replaceChildren(svg)}
  const seg=h('div.seg',{role:'group','aria-label':'Measure'},[['gen','By generation'],['year','By year']].map(([k,t])=>h('button',{type:'button','aria-pressed':String(st.by===k),onclick:e=>{st.by=k;for(const b of seg.children)b.setAttribute('aria-pressed',b===e.currentTarget);note();draw()}},t)))
  const cap=h('p.soft.small');const note=()=>{cap.textContent=st.by==='year'?'Each block runs down to that person’s first known year. Where no year is known, the block allows 30 years.':'Each row is one generation, counted by the shortest line to Scott. Wider blocks have more lines behind them.'};note()
+ const leadReach=n=>{let m=n.d;const walk=k=>{for(const c of k.kids){if(c.d>m)m=c.d;walk(c)}};walk(n);return m+(P[st.root].g||0)};
  const far=(root)=>{const a=[...lineage(root).values()].filter(n=>n.i!==root).map(n=>({p:P[n.i],g:n.d+(P[root].g||0)})),e=a.filter(x=>x.p.y).sort((x,y)=>x.p.y-y.p.y)[0];return {n:a.length,g:Math.max(P[root].g,...a.map(x=>x.g)),e,ends:a.filter(x=>lineEnd(x.p)).length+(lineEnd(P[root])?1:0)}}
  function branches(){const R=whole.map(n=>P[n.i]).filter(p=>p.g===3).sort((a,b)=>a.l-b.l||a.n.localeCompare(b.n));table.replaceChildren(h('table.tbl.stack',h('thead',h('tr',['Great-grandparent','Family','Ancestors found','Deepest generation','Oldest first known year','Lines that stop'].map(t=>h('th',t)))),h('tbody',R.map(p=>{const f=far(p.i);return h('tr',h('td',h('a',{href:'#depth-'+p.i},p.n)),h('td',h('span.dot',{style:color(p)}),LINE[p.l]),h('td',String(f.n),h('span.ph',' ancestors found')),h('td',h('b',String(f.g)),h('span.ph',' generations deep')),h('td',f.e?[String(f.e.p.y),' ',h('a.soft.small',{href:'#person-'+f.e.p.i},f.e.p.n)]:'Unknown'),h('td',String(f.ends),h('span.ph',' lines that stop')))}))))}
  function rows(){
