@@ -505,3 +505,4 @@ details.ffar{margin-top:22px}details.ffar>div>details.fgen{background:var(--pape
 .gdone{margin-top:26px}.gdone .lede{max-width:70ch}.gdone details{margin-top:12px}.gtbl{max-width:900px}.gtbl td small{display:block;color:var(--soft)}.gbar{display:block;height:8px;border-radius:4px;background:color-mix(in oklab,var(--soft) 22%,var(--bg));overflow:hidden;margin-bottom:5px;max-width:240px}.gbar i{display:block;height:100%;border-radius:4px;background:var(--fjord)}.gtbl .ok td{font-weight:600}
 @media (max-width:620px){.icicle .gy{font-size:12px}.icicle .gh{font-size:12px}.gtbl th,.gtbl td{padding-right:10px}}
 .icicle rect.thin{fill:transparent;stroke:none}.icicle .thinl{stroke:var(--leadline);stroke-dasharray:5 2;pointer-events:none}.icicle .thinl.dup{opacity:.42}.gtbl td:nth-child(3){white-space:nowrap}
+.fend{font-weight:600}
