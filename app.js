@@ -10,7 +10,7 @@ function h(tag,props,...kids){
  e.append(...kids.flat(3).filter(k=>k!=null&&k!==false&&k!==''));return e
 }
 // A copy opened straight from a folder can't fetch files, so open.html carries the data in data.js.
-const PACK=new Set(['health','notables','lines','world','open','years','clans','about','find','tales','tour','learn']),cache={},load=n=>cache[n]??=window.DATA?.[n]?Promise.resolve(window.DATA[n]):PACK.has(n)?load('pack').then(p=>p[n]):fetch('data/'+n+'.json?v=icons30c').then(r=>{if(!r.ok)throw Error('Could not load '+n);return r.json()}).catch(e=>{delete cache[n];throw e})
+const PACK=new Set(['health','notables','lines','world','open','years','clans','about','find','tales','tour','learn']),cache={},load=n=>cache[n]??=window.DATA?.[n]?Promise.resolve(window.DATA[n]):PACK.has(n)?load('pack').then(p=>p[n]):fetch('data/'+n+'.json?v=icons31a').then(r=>{if(!r.ok)throw Error('Could not load '+n);return r.json()}).catch(e=>{delete cache[n];throw e})
 // Replace an element's children, leaving out anything empty or false.
 const setKids=(el,...kids)=>(el.replaceChildren(...kids.flat(3).filter(k=>k!=null&&k!==false&&k!=='')),el)
 let P=[],down=[]
@@ -303,7 +303,7 @@ const WORDS=[
  ['patronymic','patronymic','','A last name made from the father’s first name. Jens’s son was Jensen and his daughter Jensdatter, so it changed with every generation.','k'],
  ['byname','byname','','An extra name people used to tell neighbors apart. It could come from a trade, a farm or a village.','k'],
  ['banns','banns','','The announcement of a coming wedding, read out in church three Sundays in a row.','k'],['provost','provost','','A priest in charge of several parishes.','k'],
- ['rigsdaler|riksdaler','','','The main coin of Denmark, Norway and Sweden. “Daler” is the same word as “dollar”.','k'],['slettedaler','','','An older Danish unit of money, worth less than a rigsdaler.','k'],['skilling','','','A small coin, a fraction of a daler. It is the same word as “shilling”.','k'],
+ ['rigsdaler|riksdaler|daler','','','The main silver coin of Denmark, Norway and Sweden. In Denmark and Norway one rigsdaler was 6 marks or 96 skilling. “Daler” is the same word as “dollar”.','k'],['slettedaler','','','An older Danish unit of money, worth less than a rigsdaler.','k'],['skilling','','','A small coin. In Denmark and Norway 16 skilling made a mark and 96 made a rigsdaler. It is the same word as “shilling”.','k'],
  ['hartkorn','','','“Hard grain”. A measure of how much a farm could yield, used to set its tax. More hartkorn meant a bigger farm.','k'],['mantal','','','The tax size of a farm in Sweden and Finland. One mantal was a full farm, and many families held a half or a quarter.','k'],['lispund','','','An old weight of about 8 kilograms, or 18 pounds. In Norway it also measured the rent of a farm.','k'],
  // English words for old things, explained on a tap. Scott, 1 Jan 2027: "explain in plain concsise english - dont assume we know the terminology from the past".
  ['betrothal|betrothals|betrothed','','','A formal promise to marry, made before the pastor and witnesses some weeks before the wedding.','k'],
@@ -324,6 +324,22 @@ const WORDS=[
  ['farmhand|farmhands','','','A hired worker who lived on the farm, usually taken on for a year at a time.','k'],
  ['tenant farmer|tenant farmers','','','A farmer who leased his farm, often for life, and did not own it.','k'],
  ['militia','','','Part-time soldiers chosen from the farms of a district. They trained a few days a year and were called up in war.','k'],
+ // Illness words. Meanings checked 1 Jan 2027 against the Swedish Finn Historical Society's medical dictionary (June Pelo) and Hans Högman's list of old Swedish disease names.
+ ['consumption','','','Tuberculosis, a slow infection of the lungs. The records say lungsot in Swedish and tæring or svindsot in Danish, all meaning a wasting away.','k'],
+ ['nervous fever','','','Nervfeber in the record. A long, heavy fever with confusion. The old name most often meant typhoid fever.','k'],
+ ['putrid fever','','','Rötfeber in the record. A name used for several severe fevers that spread from person to person. The word does not say which one.','k'],
+ ['catarrhal fever','','','Flussfeber in the record. A fever with a cold, a cough or aching joints. It has no exact name today.','k'],
+ ['acute fever','','','Hetsig feber in the record, “heated fever”. A sudden high fever. The word does not say which illness caused it.','k'],
+ ['spotted fever','','','Fläckfeber in the record. A fever with a rash, bad headache and confusion. It usually meant typhus, which lice spread in crowded and hungry times.','k'],
+ ['stabbing pain in the side|stabbing pain','','','Styng or håll och styng in the record. A sharp pain in the chest with fever. Today it would most likely be called pneumonia or pleurisy, an inflamed lining of the lungs.','k'],
+ ['dropsy','','','Vattusot in the record, “water sickness”. Swelling from fluid in the body. It is a sign of another illness and not a disease of its own.','k'],
+ ['dysentery','','','Rödsot in the record, “red sickness”. Severe, bloody diarrhea from an infection. It spread through bad water and in hungry years.','k'],
+ ['apoplexy','','','A stroke. The record says slag, “a blow”: a sudden collapse from bleeding or a clot in the brain.','k'],
+ ['colic','','','Severe pain in the belly. The word names the pain and not its cause.','k'],
+ ['bailiff|bailiffs','','','The Crown’s official for a district. He collected the taxes and saw that the law was kept.','k'],
+ ['burgher|burghers','','','A townsman with citizen’s rights. Only a burgher could trade or run a craft in the town.','k'],
+ ['dragoon|dragoons','','','A soldier who rode a horse.','k'],
+ ['rote','','','A group of farms in Sweden and Finland that together paid for one soldier and gave him a cottage.','k'],
  ['Forest Finns|Forest Finn','','','Finns who settled the forests between Sweden and Norway from about 1600. They burned the woods and sowed rye in the ashes.','k']]
 {const by=new Map;for(const [f,e,l,m,k] of WORDS)for(const w of f.split('|'))by.set(w.toLowerCase(),{w,e:e||w,l,m,k:k||''})
 const up=s=>s[0].toUpperCase()+s.slice(1),any='(?:'+[...by.keys()].sort((a,b)=>b.length-a.length).join('|')+')',L='A-Za-zÆØÅæøåÄÖäöÉéÜü',re=new RegExp(`(?<![${L}])${any}(?![${L}])`,'gi')
@@ -998,6 +1014,8 @@ const FAMQ2=[['soldiers','Did any of them serve as soldiers?','Lists the ancesto
    const sex=w=>A.filter(i=>P[i].w===w),has=a=>a.filter(i=>D.get(i)?.work),fem=sex('f'),men=sex('m'),groups=KIND.map(([t])=>({t,ids:[]}));let other=0
    for(const i of has(fem)){const w=D.get(i).work,k=KIND.findIndex(x=>x[1].test(w));k<0?other++:groups[k].ids.push({i,w})}
    F.women={fem:fem.length,men:men.length,menWork:has(men).length,named:groups.reduce((n,g)=>n+g.ids.length,0),other,groups}}
+  // For the pages in health.js, which count from the same files.
+  F.x={D,R,A,acc,par,B,X,couples,H:await load('health').catch(()=>({causes:[]})),places:(await load('places').catch(()=>({places:[]}))).places||[]}
   return F}
  const age=(v,w)=>{const a=v[1],who=P[v[0]].w==='f'?'mother':'father',her=w==='f'?'her':w==='m'?'his':'their';if(a<0)return `${her} ${who} died before the birth`;const wk=Math.round(a*52.18),mo=Math.round(a*12);return `lost ${her} ${who} at ${a<.16?(wk<2?'one week':wk+' weeks'):a<1?mo+' months':Math.floor(a)}`}
  const NUMW=['no','one','two','three','four','five','six','seven','eight','nine','ten'],cap=s=>s[0].toUpperCase()+s.slice(1),more=(items,n=8)=>{const box=plist(items.slice(0,n));return [box,items.length>n&&h('p',{style:'margin-top:14px'},h('button.btn',{type:'button',onclick:e=>{box.append(...items.slice(n).map(x=>h('li',x)));e.currentTarget.parentNode.remove()}},`Show all ${items.length}`))]}
@@ -1043,9 +1061,148 @@ const FAMQ2=[['soldiers','Did any of them serve as soldiers?','Lists the ancesto
     h('div.why',h('h3','What “farm wife” covered'),h('p','Milking and the dairy, brewing, baking, spinning and weaving, the kitchen garden, the hens, the care of the sick and the children, and field work at hay and harvest. When the husband died the widow ran the farm, often for years, and the tax rolls then list her by name.')),
     limits('A woman is counted where the line of work on her page names what she did.'+(f.other?` ${cap(NUMW[f.other]||String(f.other))} more ${f.other===1?'page gives':'pages give'} only where she lived.`:''))]})}
  // One section per question. The answer is counted when the question is opened, because it needs every person's page.
- window.familySects=(sect,at,T)=>[...FAMQ,...FAMQ2].map(([id,q,tease])=>{const box=h('div',at===id&&h('p.soft',{style:'margin-top:18px'},'Counting from the record…')),lede=h('p.lede',tease),s=sect(id,q,lede,box)
+ window.famKit={DRAW,big,limits,more,few,cap,NUMW,yrs,mid,gap,exact,sure,said,DOUBT}
+ window.familySects=(sect,at,T)=>[...FAMQ,...FAMQ2,...(typeof FAMQ3==='undefined'?[]:FAMQ3)].map(([id,q,tease])=>{const box=h('div',at===id&&h('p.soft',{style:'margin-top:18px'},'Counting from the record…')),lede=h('p.lede',tease),s=sect(id,q,lede,box)
   if(at===id)famFacts().then(F=>{const r=DRAW[id](F,T),t=s.querySelector('h1,h2');if(t)t.textContent=r.head;lede.textContent=r.lede;box.replaceChildren(...[r.body].flat(9).filter(x=>x!=null&&x!==''&&x!==false).map(x=>typeof x==='string'?document.createTextNode(x):x))}).catch(()=>box.replaceChildren(h('p.soft','The record could not be loaded. Check the connection and open the page again.')))
   return s})
+}
+
+;
+// health.js
+// More family facts, from the "what are we missing" list of 1 Jan 2027. Scott: "what am i learning", and on grim or uncertain material,
+// "it's information that i/we wouldnt have otherwise, so dont leave it out!" Each page is counted from the data files when it is opened.
+// Old words keep the clerk's wording with a plain meaning beside it. No page here says what anything means for a living person's health.
+const FAMQ3=[['causes','What did they die of?','Shows each cause of death in the clerk’s own word, with what it most likely meant.'],
+ ['smallpox','When did smallpox vaccination reach them?','Finds the first vaccinations the pastors wrote down, and the smallpox deaths before them.'],
+ ['old80','Which parents and children both lived past 80?','Pairs up the long lives, using only exact birth and death dates.'],
+ ['surnames','Where did our last names come from?','Follows each family name back from father to father and shows where it changed.'],
+ ['mix','How Danish, Norwegian and Finnish are we, on paper?','Counts where the last ancestors before America were born.'],
+ ['cows','What did they name their cows?','Lists the cows that clerks wrote down by name when a farm was counted up after a death.'],
+ ['paths','Did our families cross paths before they married?','Finds old records that name ancestors from two of our families together.']]
+{const {DRAW,big,limits,more,few,cap,NUMW,yrs,mid,gap,DOUBT}=window.famKit,lineRoot=l=>VIEWS.find(v=>v.one===l)?.root
+ const link=i=>h('a',{href:'#person-'+i},P[i].n),num=n=>NUMW[n]||String(n),under=(...k)=>h('span.under',...k),h3=(t,id)=>h('h3',{id,style:'margin-top:34px'},t)
+ const and=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1],links=ids=>ids.flatMap((i,k)=>[k?(k===ids.length-1?' and ':', '):'',link(i)])
+ // What each group of causes meant. Checked against the Swedish Finn Historical Society's medical dictionary and Hans Högman's list of old Swedish disease names.
+ const NAME={'Consumption (TB)':'Consumption, now called tuberculosis','Pain in the side':'Stabbing pain in the side','Chest and breathing':'Chest illness and short breath','Unspecified illness':'An illness with no name given'}
+ const SHORT={'Consumption (TB)':'Consumption','Pain in the side':'Pain in the side','Chest and breathing':'Chest and breathing','Unspecified illness':'Illness not named'}
+ const WHY={'Old age':'The pastor wrote ålderdom or alderdom, “old age”, and looked no further. It was the usual entry for anyone past about 70, whatever the last illness was.',
+  'Fever':'Several words are gathered here. Flussfeber was a fever with a cold, a cough or aching joints. Rötfeber, “putrid fever”, was used for several severe fevers that spread from person to person. Hetsig feber was a sudden high fever, and nervfeber most often meant typhoid. The words describe how the illness looked, so one disease could be given different names.',
+  'Stroke':'Slag, “a blow”: a sudden collapse, from bleeding or a clot in the brain.',
+  'Consumption (TB)':'Lungsot in Swedish, tæring or svindsot in Danish, all meaning a wasting away. It nearly always meant tuberculosis, a slow infection of the lungs that passed between people who shared a house.',
+  'Pain in the side':'Styng, or håll och styng: a sharp pain in the chest with fever. Today it would most likely be called pneumonia or pleurisy, an inflamed lining of the lungs.',
+  'Chest and breathing':'Chest sickness, a cough or shortness of breath. Some of these were probably tuberculosis or pneumonia, but the word does not say.',
+  'Dropsy':'Vattusot, “water sickness”: swelling from fluid in the body. It is a sign of another illness and not a disease of its own.',
+  'Dysentery':'Rödsot, “red sickness”: severe, bloody diarrhea from an infection. It spread through bad water and in hungry years.',
+  'Colic':'Severe pain in the belly. The word names the pain and not its cause.',
+  'Cancer':'Kräfta. A pastor could only name a growth or sore that he or the family could see, so most cancers went unnamed.',
+  'Plague':'The plague that crossed northern Europe in waves until the early 1700s.',
+  'Childbirth':'Death in childbirth or in the days after it. Pastors seldom wrote it as a cause, so the true number is higher.',
+  'Smallpox':'Børnekopper or koppor. Smallpox killed mostly small children until vaccination spread after 1800.',
+  'Unspecified illness':'The record says only that the person was ill.'}
+ DRAW.causes=(F,T)=>{const {D,acc,B,X,couples,H}=F.x,rows=[]
+  for(const c of H.causes||[]){const i=c[0],p=P[i];if(!p||p.m!=null||p.x||i===364)continue;const anc=acc.has(i);if(!anc&&!inV(i))continue
+   const b=B(i),x=X(i),life=lifeOf(p);rows.push({i,y:c[1],g:c[2],soft:!c[3]||!!D.get(i)?.cause?.t,anc,age:b&&x?Math.floor(yrs(b,x)):life?life.e-life.b:null,about:!(b&&x),c:D.get(i)?.cause||{}})}
+  const mine=rows.filter(r=>r.anc),wide=rows.filter(r=>!r.anc),head='What did they die of?'
+  if(!rows.length)return {head,lede:'No cause of death has been read for this family yet.',body:[]}
+  const by=new Map;for(const r of mine)(by.get(r.g)||by.set(r.g,[]).get(r.g)).push(r);const groups=[...by].sort((a,b)=>b[1].length-a[1].length)
+  const midAge=a=>{const v=a.filter(r=>r.age!=null).map(r=>r.age);return v.length>=3?[Math.round(mid(v)),v.length]:null}
+  const item=(r,grp)=>{const w=r.c.w&&!/ditto/i.test(r.c.w)?r.c.w:'',e=r.c.e||'',bits=[];if(w)bits.push('The record says ',h('q',w),'. ')
+   if(e&&e.toLowerCase()!==r.g.toLowerCase())bits.push(/[.!?]$/.test(e)?e+' ':e+'. ');if(r.soft&&!/uncertain|probabl|possibl/i.test(e))bits.push('The reading is not certain.')
+   return [plink(r.i,[r.age!=null?(r.about?'aged about ':'aged ')+r.age:'',grp?(NAME[r.g]||r.g).toLowerCase():''].filter(Boolean).join(', ')),bits.length?under(bits):'']}
+  // Husband and wife with the same cause, within a year of each other.
+  const same=[];for(const [m,f] of couples){const a=mine.find(r=>r.i===m),b=mine.find(r=>r.i===f),xa=X(m),xb=X(f);if(a&&b&&a.g===b.g&&xa&&xb){const d=Math.abs(gap(xa,xb));if(d<=366)same.push({m,f,g:a.g,d,ya:Math.min(xa.y,xb.y),yb:Math.max(xa.y,xb.y)})}}
+  const lines=VIEW.lines.map(l=>[LINE[l],mine.filter(r=>P[r.i].l===l).length]),top=groups[0]
+  const read=h('div.why',{style:'margin-top:0'},h('h3','How to read this'),h('p','These are the words of pastors and clerks, not a doctor’s findings. A pastor wrote what the family told him or what he could see.'),
+   VIEW.lines.length>1&&mine.length>9&&h('p',`By family: ${lines.map(([t,n])=>t+' '+n).join(', ')}. Finnish pastors wrote a cause beside nearly every burial. Danish and Norwegian pastors seldom did, so those families are thin here.`),
+   h('p','Every ancestor lived long enough to have a child, so the illnesses that took children are missing from the list of ancestors. They show among the brothers and sisters further down.'),
+   h('p','Nothing here says what a relative today should expect. The old words are too loose for that.'))
+  return {head,lede:mine.length?`The record gives a cause of death for ${mine.length===1?'one ancestor':num(mine.length)+' ancestors'}.${top[1].length>2?` ${NAME[top[0]]||top[0]} is the most common, written for ${top[1].length}.`:''} Each cause is shown in the clerk’s own word, with what it most likely meant.`:`No ancestor in this family has a cause of death on record yet. ${cap(num(wide.length))} of their relatives ${wide.length===1?'does':'do'}.`,
+   body:[mine.length>0&&h('div.duo2',{style:'margin-top:22px'},h('div',T.rowsOf(groups.map(([g,a],k)=>[SHORT[g]||g,a.length,()=>document.getElementById('cz'+k)?.scrollIntoView({block:'start'})]),null,1),h('p.soft.small',{style:'margin-top:10px'},'Choose a cause to jump to the people.')),read),
+    groups.map(([g,a],k)=>{const m=midAge(a),tw=same.filter(s=>s.g===g);return [h3(`${NAME[g]||g} (${a.length})`,'cz'+k),WHY[g]&&h('p',{style:'max-width:76ch'},WHY[g]),
+     m&&h('p.soft',{style:'max-width:76ch'},`Half of them were ${m[0]} or older when they died`,m[1]<a.length?` (${m[1]} of the ${a.length} have an age).`:'.'),
+     tw.map(s=>h('p',{style:'max-width:76ch'},link(s.m),' and ',link(s.f),`, husband and wife, died ${s.d<14?s.d+' days':Math.round(s.d/7)+' weeks'} apart ${s.ya===s.yb?'in '+s.ya:'between '+s.ya+' and '+s.yb}.`)),
+     more(a.sort((x,y)=>x.y-y.y).map(r=>item(r)),5)]}),
+    wide.length>0&&[h3(`Brothers, sisters and other relatives (${wide.length})`),h('p',{style:'max-width:76ch'},'These people are not ancestors, so they include the children and young adults that the list above cannot.'),more(wide.sort((x,y)=>x.y-y.y).map(r=>item(r,1)),6)],
+    mine.length>9&&T.nums(['Cause',...T.PER.map(p=>p[0]),'All','Middle age'],groups.map(([g,a])=>[NAME[g]||g,...T.PER.map(([t,lo,hi])=>a.filter(r=>r.y>=lo&&r.y<hi).length||'–'),a.length,midAge(a)?.[0]??'–'])),
+    limits('A cause is counted where a burial entry, an obituary or a published family study gives one. The age uses exact birth and death dates where the record has both, and years alone otherwise (marked “about”).','Few books gave a cause before 1750, so the early years are thin.')]}}
+ // Smallpox and the first vaccinations. The 1810 decree: Danish National Archives, "Vaccines and health data".
+ DRAW.smallpox=(F)=>{const {D,H,B}=F.x,vac=[],head='When did smallpox vaccination reach them?'
+  for(const [i,d] of D){const p=P[i];if(!p||p.x||p.m!=null||!inV(i))continue;const t=[d.note,d.life,d.in,JSON.stringify(d.src||'')].join(' ');if(!/vaccinat/i.test(t))continue
+   const m=/(\d{4}) vaccination|vaccinations? (\d{4})|vaccination date, (?:\d{1,2} \w+ )?(\d{4})/.exec(t),y=m?+(m[1]||m[2]||m[3]):null,by=B(i)?.y||p.y;vac.push({i,y,age:y&&by?y-by:null})}
+  vac.sort((a,b)=>(a.y||9999)-(b.y||9999));const dead=(H.causes||[]).filter(c=>c[2]==='Smallpox'&&P[c[0]]&&inV(c[0])).sort((a,b)=>a[1]-b[1]),first=vac.find(v=>v.y)
+  return {head,lede:first?`The earliest vaccination in the record is ${P[first.i].n}’s, in ${first.y}${first.age!=null?`, at age ${first.age-1} or ${first.age}`:''}.`:dead.length?'No vaccination has been read for this family yet, but the record holds a smallpox death.':'No vaccination or smallpox death has been read for this family yet.',
+   body:[h('div.why',h('p','Smallpox killed and scarred children in every parish. Vaccination changed that within one lifetime. From 1810 a royal decree in Denmark and Norway required a vaccination certificate before a child could start school, be confirmed or marry, so pastors began to write the vaccination date into their books. ',ext('Source: Danish National Archives','https://en.rigsarkivet.dk/?p=43909'))),
+    vac.length>0&&[h3(`Vaccinated, by the pastor’s book (${vac.length})`),plist(vac.map(v=>plink(v.i,v.y?`vaccinated in ${v.y}${v.age!=null?`, aged ${v.age-1} or ${v.age}`:''}`:'a vaccination is mentioned')))],
+    dead.length>0&&[h3(`Died of smallpox (${dead.length})`),plist(dead.map(c=>{const w=D.get(c[0])?.cause?.w;return [plink(c[0],'died '+c[1]),w?under('The record says ',h('q',w),'.'):'']}))],
+    limits('A vaccination is listed where a person’s page mentions one, and a death where the burial entry names smallpox.','Most church books from 1810 on hold these dates, so more can be added as pages are read.')]}}
+ // Long lives, parent and child.
+ DRAW.old80=(F)=>{const {acc,par,B,X}=F.x,head='Which parents and children both lived past 80?',ageOf=i=>{const b=B(i),x=X(i);return b&&x&&!P[i].x?yrs(b,x):null},aged=[...acc].filter(i=>i!==364).map(i=>[i,ageOf(i)]).filter(v=>v[1]!=null),age=new Map(aged),pairs=[]
+  if(aged.length<8)return {head,lede:'Too few lives in this family have exact dates.',body:few(aged.length)}
+  for(const [i,a] of aged)if(a>=80)for(const q of par(i)){const b=age.get(q);if(b>=80)pairs.push({p:q,c:i,pa:b,ca:a})}
+  pairs.sort((a,b)=>(P[b.c].y||0)-(P[a.c].y||0));const kid=i=>P[i].w==='f'?'daughter':P[i].w==='m'?'son':'child',her=i=>P[i].w==='f'?'her':'his',fl=Math.floor
+  const chains=pairs.flatMap(a=>pairs.filter(b=>b.p===a.c).map(b=>[a.p,a.c,b.c])),n80=aged.filter(v=>v[1]>=80).length,n90=aged.filter(v=>v[1]>=90).length,old=[...aged].sort((a,b)=>b[1]-a[1]).slice(0,6)
+  return {head,lede:pairs.length?`${pairs.length===1?'Once':pairs.length===2?'Twice':cap(num(pairs.length))+' times'}, a parent and a child both lived past 80. Only lives with an exact birth date and an exact death date are counted.`:'No parent and child with exact dates both passed 80 in this family.',
+   body:[h('div.facts3',big(n80,'reached 80',`Out of the ${aged.length} ancestors whose birth and death dates are both exact.`),big(n90,'reached 90',n90?`The oldest is ${P[old[0][0]].n}, who lived to ${fl(old[0][1])}.`:'None did.'),big(pairs.length,pairs.length===1?'parent and child':'parents and children','Both past 80, with exact dates for both.')),
+    chains.length>0&&[h3('Three generations in a row'),chains.map(([a,b,c])=>h('p',{style:'max-width:76ch'},link(a),` lived to ${fl(age.get(a))}, ${her(a)} ${kid(b)} `,link(b),` to ${fl(age.get(b))}, and ${her(b)} ${kid(c)} `,link(c),` to ${fl(age.get(c))}.`))],
+    pairs.length>0&&[h3('Every pair'),h('ul.brief',pairs.map(r=>h('li',link(r.p),` lived to ${fl(r.pa)}, and ${her(r.p)} ${kid(r.c)} `,link(r.c),` to ${fl(r.ca)}.`)))],
+    h3('The longest lives'),plist(old.map(([i,a])=>plink(i,'lived to '+fl(a)))),
+    limits('Only lives with an exact birth date and an exact death date are counted, so most early ancestors are left out.','This does not show that long life is passed from parent to child. Good dates are most common in the last 150 years, when more people everywhere reached 80, so the recent generations make most of the pairs.')]}}
+ // Where the last names came from. The sentences were checked against the pages of the people they name; the list under each is read from the tree.
+ const NAMES=[['Madsen means “son of Mads”. In Denmark a child took the father’s first name as a last name, so the name changed with every generation. Christen Madsen’s son was Christopher Christensen, and his son was Mads Christoffersen.','Christopher Madsen was a son of that Mads. He left Denmark in 1881, and in America the name stopped changing. Tyrhove and Steensgaard in the list are place names, added to tell one Christen or Mads from another.'],
+  ['Tarum is a farm in Aurland, Norway, written Tærum in the old books. Norwegians also changed last names with every generation, and added the farm they lived on as an address.','Sjur Monssen was born at Tærum in 1818. His son left Bergen at 19 as Sjur Sjursen Næsbø Tærum, and in South Dakota he became Severt Tarum. The farm name had turned into the family name.'],
+  ['Lake is a translation. Olof Lake was born Olof Henriksson at the farm Petäjäjärvi in Pudasjärvi, Finland. Järvi is the Finnish word for lake, and in Minnesota he took the name Lake.','In northern Finland a family was called by the farm it lived on, so the name changed when a man moved. The list shows Kelahaara, then Törrö, then Petäjäjärvi, all on one father-to-father line.'],
+  ['Hepola is a farm name too. Jaakko Hepola was born with the name Mertala or Mertahaara and took the name Hepola later. His son August carried it to Minnesota.','Father to father, this is one line under three names: Moilanen, then Mertahaara, then Hepola.']]
+ DRAW.surnames=()=>{const head='Where did our last names come from?',fams=VIEW.lines.map(l=>{const r=lineRoot(l);if(r==null)return null;const chain=[{i:r,g:0}];let i=r,stop=null
+   for(;;){const f=P[i].u.filter(u=>P[u[0]]?.w==='m'&&P[u[0]].m==null).sort((a,b)=>a[1]-b[1])[0];if(!f)break;if(f[1]>=2){stop=f[0];break}chain.push({i:f[0],g:f[1]});i=f[0]}
+   return {l,chain,stop,last:i}}).filter(Boolean)
+  return {head,lede:fams.length>1?`${fams.length===2?'Neither of the two names':'None of the '+num(fams.length)+' names'} is older than the move to America. Each was fixed by the man who crossed, or by his children.`:`The name ${LINE[fams[0].l]} was fixed by the man who crossed to America, or by his children.`,
+   body:[fams.map(f=>[h3(LINE[f.l]),(NAMES[f.l]||[]).map(t=>h('p',{style:'max-width:76ch'},t)),h('p.soft',{style:'margin-top:10px'},`Father to father, ${num(f.chain.length)} generations:`),
+     more(f.chain.map((c,k)=>plink(c.i,k?`${c.g?'probably ':''}${firstName(f.chain[k-1].i)}’s father`:'')),5),
+     h('p.soft',{style:'max-width:76ch;margin-top:10px'},f.stop!=null?['A possible father is named for ',link(f.last),': ',link(f.stop),'. It is not proven yet.']:['No father is named yet for ',link(f.last),'.'])]),
+    h('div.why',h('h3','Why the names kept changing'),h('p','A last name made from the father’s first name is called a patronymic. A son of Jens was Jensen, and a daughter was Jensdatter. Farm names worked like an address and changed when the family moved. Fixed family names came late: America asked for one, and the home countries made them law between the 1820s and the 1920s.')),
+    limits('The lists follow the father of each man as the tree has him, found in records or probable. A link that is only a lead is named but not followed.')]}}
+ // The mix on paper: each parent counts for half, back to the first person on each line who was born outside America.
+ DRAW.mix=(F)=>{const {D,places}=F.x,head='How Danish, Norwegian and Finnish are we, on paper?',PLm=new Map(places.map(p=>[p.i,p])),US=/\b(SD|MN|IA|WI|MI|ND|NY|IL|South Dakota|Minnesota|Iowa|Wisconsin|Michigan|Illinois|USA|United States|Dakota Territory|America)\b/,LANDS=['Denmark','Norway','Finland','Sweden','Germany'],ADJ={Denmark:'Danish',Norway:'Norwegian',Finland:'Finnish',Sweden:'Swedish',Germany:'German'}
+  const where=i=>{const d=D.get(i)||{},s=(d.born||'')+' '+(d.baptized||'');if(US.test(s))return 'US';const c=LANDS.find(c=>s.includes(c));if(c)return c;const ab=PLm.get(P[i].j)?.about||[],reg=String((ab.find(a=>a[0]==='Region')||ab.find(a=>a[0]==='Country')||[])[1]||'');return /United States|USA/.test(reg)||US.test(reg)?'US':LANDS.find(c=>reg.includes(c))||null}
+  const share=new Map,last=[],unk=[],add=(c,w)=>share.set(c,(share.get(c)||0)+w)
+  const go=(i,w,n)=>{const c=where(i),p=P[i];if(c&&c!=='US'){add(c,w);last.push({i,w,c});return}const ps=p.u.filter(u=>u[1]<2&&P[u[0]]&&P[u[0]].m==null).map(u=>u[0])
+   if(n>8||!c&&(!ps.length||p.y&&p.y<1840)){add('?',w);unk.push({i,w});return}if(ps.length<2){add('?',w*(2-ps.length)/2);unk.push({i,w:w*(2-ps.length)/2,parent:1})}for(const a of ps.slice(0,2))go(a,w/2,n+1)}
+  go(VIEW.root,1,0);const pct=v=>+(v*100).toFixed(1),rows=[...share].sort((a,b)=>(a[0]==='?')-(b[0]==='?')||b[1]-a[1]),frac=w=>'1/'+Math.round(1/w),who=VIEW.root===364?'Scott':firstName(VIEW.root)
+  if(!last.length)return {head,lede:'The birthplaces in this family are not good enough to count yet.',body:[]}
+  return {head,lede:`On paper, ${who}’s ancestry is ${and(rows.map(([c,v])=>c==='?'?pct(v)+'% not known':pct(v)+'% from '+c))}. This counts where the last ancestors before America were born.`,
+   body:[h('div',{style:'margin-top:22px;max-width:640px'},T_rows(rows.map(([c,v])=>[c==='?'?'Not known':c,pct(v)]))),h('p.soft.small','In percent of the tree.'),
+    rows.filter(r=>r[0]!=='?').map(([c,v])=>[h3(`Born in ${c} (${pct(v)}%)`),more(last.filter(x=>x.c===c).sort((a,b)=>b.w-a.w||(P[a.i].y||0)-(P[b.i].y||0)).map(x=>{const d=D.get(x.i)||{},ps=P[x.i].u.filter(u=>u[1]<2&&P[u[0]]).map(u=>where(u[0])).filter(q=>q&&q!=='US'&&q!==c),els=[...new Set(ps)]
+      return [plink(x.i,frac(x.w)+' of the tree'),under(d.born?(/^\d/.test(d.born)?'Born ':'Born ')+d.born.replace(/\s*\((?:baptized|bapt)[^)]*\)/,'').replace(/ · /g,', ').replace(/^By /,'by ')+'. ':'',els.length?`${P[x.i].w==='f'?'Her':'His'} parents were born in ${and(els)}.`:'')]}),8)]),
+    unk.length>0&&[h3(`Not known (${pct(share.get('?'))}%)`),h('ul.brief',unk.map(u=>h('li',u.parent?['One parent of ',link(u.i),' is not named.']:['Where ',h('a',{href:'#person-'+u.i},P[u.i].n.replace(/^Ungk\. /,'')),' was born is not on record.'],` That is ${frac(u.w)} of the tree.`)))],
+    limits('Each parent counts for half, each grandparent for a quarter, and so on. A line is followed back to the first person who was born outside America, and that person’s birthplace is counted.','This is where people were born, not DNA, and borders hide things.'+(VIEW.lines.includes(1)?' Some families on the Norwegian side were Forest Finns, who had come from Finland generations earlier.':''))]}}
+ // Cows named in the Norwegian estate lists. The sentences are copied from the pages, so new ones appear as the record grows.
+ const COWS=[['Stjerne','Star'],['Dagros','Day Rose'],['Gullroos','Gold Rose'],['Guldros','Gold Rose'],['Gulros','Gold Rose'],['Lilleros','Little Rose'],['Rødros','Red Rose'],['Sølv-møe','Silver Maid'],['Sommargaas','Summer Goose']]
+ DRAW.cows=(F)=>{const {D}=F.x,head='What did they name their cows?',seen=new Map
+  for(const [i,d] of D){if(!P[i]||!inV(i)||!d.note)continue;for(const m of d.note.matchAll(/\b[Nn]amed (?:animals:|black cow\b|cows?[:,])|\bcows Trine\b/g)){if(/No $/.test(d.note.slice(Math.max(0,m.index-3),m.index)))continue
+    const rest=d.note.slice(m.index),end=rest.search(/\.(?=\s+[A-Z“0-9]|\s*\n|\s*$)/),sent=(end<0?rest.split('\n')[0]:rest.slice(0,end+1)).trim(),para=d.note.slice(d.note.lastIndexOf('\n',m.index)+1,m.index).replace(/^(?:Added|Updated) \d{1,2} \w+ \d{4}:/,''),y=+([...para.matchAll(/\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* (1[5-8]\d\d)\b/g)].pop()||[...para.matchAll(/\b(1[5-8]\d\d)\b/g)].pop()||[])[1]||null
+    const e=seen.get(sent)||seen.set(sent,{sent,ids:[],y}).get(sent);if(!e.ids.includes(i))e.ids.push(i)}}
+  const est=[...seen.values()].sort((a,b)=>(a.y||9999)-(b.y||9999)),all=est.map(e=>e.sent).join(' '),ys=est.map(e=>e.y).filter(Boolean),known=COWS.filter(c=>all.includes(c[0]))
+  if(!est.length)return {head,lede:'No estate list read for this family names its cows.',body:[h('p.soft',{style:'margin-top:18px'},'The named cows found so far are on Norwegian farms. Choose Everyone or Tarum at the top.')]}
+  return {head,lede:`${cap(num(est.length))} estate ${est.length===1?'list names':'lists name'} the family’s cows${ys.length>1?`, from ${Math.min(...ys)} to ${Math.max(...ys)}`:''}.`,
+   body:[h('div.why',h('p','When a farmer or his wife died, the court listed everything on the farm so that it could be shared among the heirs. The clerk counted the cows one by one, and on these farms he wrote down what each was called.'),
+     known.length>0&&h('p',`Some of the names in English: ${and([...new Set(known.map(c=>c[1]))].map(m=>{const a=known.filter(c=>c[1]===m).map(c=>c[0]);return and(a)+(a.length>1?' are ':' is ')+m}))}. Ros, “rose”, was a favorite ending for a cow’s name.`,/\bEva\b/.test(all)?' One cow is simply Eva.':'')),
+    h('ul.plist',{style:'margin-top:22px'},est.map(e=>h('li',plink(e.ids[0],[e.y?`an estate list of ${e.y}, from this page`:'an estate list, from this page',e.ids.length>1?'and the page of '+and(e.ids.slice(1).map(i=>P[i].n)):''].filter(Boolean).join(', ')),under(rich(cap(e.sent)))))),
+    limits('An estate is listed where a page in the record says which cows were named. The words are copied from that page.','Rd, Mk and Sk stand for rigsdaler, mark and skilling. One rigsdaler was 6 marks or 96 skilling, and an ort was a part of a rigsdaler. The dollar figures are the record’s own rough estimates.')]}}
+ // Two families in one record before they married.
+ DRAW.paths=(F)=>{const {R}=F.x,head='Did our families cross paths before they married?',Ls=VIEW.lines.filter(l=>lineRoot(l)!=null)
+  if(Ls.length<2)return {head,lede:'This compares two families, so it needs more than one.',body:[h('p.soft',{style:'margin-top:18px'},'Choose Everyone or a parent at the top.')]}
+  const up=r=>{const s=new Set([r]);for(const i of s)for(const [a,g] of P[i].u)if(g<2&&P[a]&&P[a].m==null)s.add(a);return s},S=new Map(Ls.map(l=>[l,up(lineRoot(l))])),hits=[],shared=[]
+  for(let a=0;a<Ls.length;a++)for(let b=a+1;b<Ls.length;b++){const A_=S.get(Ls[a]),B_=S.get(Ls[b]),both=[...A_].filter(i=>B_.has(i)).length;if(both)shared.push([Ls[a],Ls[b],both])
+   for(const r of R){const ids=r.ids||[],oa=ids.filter(i=>A_.has(i)&&!B_.has(i)),ob=ids.filter(i=>B_.has(i)&&!A_.has(i));if(oa.length&&ob.length)hits.push({r,a:Ls[a],b:Ls[b],oa,ob,sib:oa.some(x=>ob.some(y=>P[x].u.some(u=>u[1]<2&&P[y].u.some(v=>v[1]<2&&v[0]===u[0]))))})}}
+  hits.sort((x,y)=>(x.r.y||0)-(y.r.y||0));const met=hits.filter(x=>!x.sib),sibs=hits.filter(x=>x.sib),fam=[...new Set(hits.flatMap(x=>[x.a,x.b]))].map(l=>LINE[l]),n=shared.reduce((t,x)=>t+x[2],0)
+  const list=a=>h('ul.plist',{style:'margin-top:14px'},a.map(x=>h('li',h('a',{href:`#record-${x.r.i}-${x.oa[0]}`},h('b',x.r.t)),under(x.r.x?x.r.x+' ':'',h('br'),`${LINE[x.a]}: `,links(x.oa),`. ${LINE[x.b]}: `,links(x.ob),'.'))))
+  return {head,lede:met.length?`Yes. ${cap(num(met.length))} old ${met.length===1?'record names':'records name'} ancestors from the ${and(fam)} families side by side${met[0].r.y?', in '+and([...new Set(met.map(x=>x.r.y))].map(String)):''}${n?`, and further back the two families share ${n} ancestors`:''}.`:n?`Yes. The ${and(shared.flatMap(x=>[LINE[x[0]],LINE[x[1]]]).filter((t,k,a)=>a.indexOf(t)===k))} families share ${n} ancestors, so further back they are one family.`:'No record read so far names ancestors from two of our families together.',
+   body:[shared.map(([a,b,k])=>h('p',{style:'max-width:76ch;margin-top:18px'},`The ${LINE[a]} and ${LINE[b]} families share ${k} ancestors. Both families lived in the same parishes of northern Finland, and their forebears married each other long before ${firstName(lineRoot(a))} and ${firstName(lineRoot(b))} did. `,h('a',{href:'#learn-kin'},'See where the lines meet'),'.')),
+    met.length>0&&[h3('Side by side in one record'),h('p',{style:'max-width:76ch'},'These people were not close relatives of each other. They stand in the same record because they served, paid tax or lived in the same place.'),list(met)],
+    sibs.length>0&&[h3('Brothers and sisters who became two families'),h('p',{style:'max-width:76ch'},'In these records a brother and a sister, or two brothers, are listed in one household. One became an ancestor of the first family and the other of the second.'),list(sibs)],
+    limits('A record counts when it names one person who is an ancestor of only the first family and another who is an ancestor of only the second.','A name on a roll or a tax list is matched to an ancestor by the farm, the year and the people listed with it. Where that match is only probable, the person’s page says so.')]}}
+ // The bars used on the mix page, without the button behaviour.
+ function T_rows(rows){const top=Math.max(1,...rows.map(r=>r[1]));return h('div.hbars',rows.map(r=>h('div.hb',h('span.t',r[0]),h('span.track',h('i',{style:`width:${r[1]/top*100}%`})),h('b',r[1]+'%'))))}
 }
 
 ;
@@ -1173,11 +1330,11 @@ const saidSects=S=>{const of=(...k)=>S.filter(r=>k.includes(r.k)),looks=of('Look
   saidSect('said','What did people say about them?','Very little was written, so each line is given whole. Only what a record, a newspaper or a person of their own time said or reported is kept here.',told),
   saidSect('groups','What did they belong to?','Regiments, the burghers of a town, churches, boards and societies. A person counts as a member only where a record names them, and the rest is marked as background.',grp),
   saidSect('land','Who claimed land in America?',`${NUM[land.length]||land.length} homestead patents are found so far. ${NUM[sure]||sure} name the ancestor plainly and ${(NUM[land.length-sure]||String(land.length-sure)).toLowerCase()} are probably theirs. A homestead was public land, most often 160 acres, that became the settler’s own after years of living on it and farming it.`,land)]}
-const LQ=[['Their lives',[['names','What were they called?'],['work','What did they do for a living?'],FAMQ2[1].slice(0,2),FAMQ2[0].slice(0,2),['lives','How long did they live?'],['gens','How long is a generation?'],['twins','Were there twins?'],['kin','Why are some ancestors in the tree twice?'],['book','Who was the oldest, and who had the most children?']]],
+const LQ=[['Their lives',[['names','What were they called?'],['work','What did they do for a living?'],FAMQ2[1].slice(0,2),FAMQ2[0].slice(0,2),['lives','How long did they live?'],FAMQ3[2].slice(0,2),['gens','How long is a generation?'],['twins','Were there twins?'],['kin','Why are some ancestors in the tree twice?'],['book','Who was the oldest, and who had the most children?']]],
  ['Family life',FAMQ.map(q=>q.slice(0,2))],
  ['What they were like',[['looks','What did they look like?'],['made','What did they make and build?'],['said','What did people say about them?'],['groups','What did they belong to?']]],
- ['Hard times',[['seasons','When in the year were they born, and when did they die?'],['hard','Did famine and war reach them?'],['causes','What did they die of?'],['jail','Was anyone in prison?']]],
- ['Where and how they lived',[['where','Which places held the most of them?'],['america','Why did they come to America?'],['land','Who claimed land in America?'],['viking','Did they live in Viking country?'],['finds','What was found on the family’s farms?'],['clans','Were they part of a clan?'],['oldwords','What do the old words mean?']]]]
+ ['Hard times',[['seasons','When in the year were they born, and when did they die?'],['hard','Did famine and war reach them?'],FAMQ3[0].slice(0,2),FAMQ3[1].slice(0,2),['jail','Was anyone in prison?']]],
+ ['Where and how they lived',[FAMQ3[3].slice(0,2),FAMQ3[4].slice(0,2),['where','Which places held the most of them?'],FAMQ3[6].slice(0,2),FAMQ3[5].slice(0,2),['america','Why did they come to America?'],['land','Who claimed land in America?'],['viking','Did they live in Viking country?'],['finds','What was found on the family’s farms?'],['clans','Were they part of a clan?'],['oldwords','What do the old words mean?']]]]
 routes.learn=async at=>{
  if(st.v!==VIEW){st.v=VIEW;st.l=VIEW.one??-1}
  const FA=(await load('facts')).filter(f=>!f.who?.length||anyV(f.who)),fst={k:''},fbox=h('div.facts.deck'),fbar=h('div'),fchips=h('div.chips',{style:'margin-top:16px'}),facts=()=>{fbar.replaceChildren(deck(FA.filter(x=>!fst.k||x.k===fst.k),fbox));fchips.replaceChildren(...[['','All '+FA.length],['fun','Fun'],['sad','Sad'],['tie','Ties it together']].map(([k,t])=>h('button.chip',{type:'button','aria-pressed':String(fst.k===k),onclick:()=>{fst.k=k;facts()}},t)))};facts()
@@ -1217,7 +1374,7 @@ routes.learn=async at=>{
     cols(L.bury.rows.map(([y,n])=>[y,n,L.bury.approx.includes(y)?'About, not exact':'']),{short:4,unit:'burials',ticks:[1692,1697,1703,1710,1717,1724],mark:L.bury.rows.flatMap(([y],k)=>y===1710||y===1717?[k]:[])}),
     h('p.small.soft','Gray means the pages for those years have not been read. ',L.bury.src.map(s=>h('span',ext('Source: '+s[0],s[1]),' '))),nums(['Year','Burials'],L.bury.rows.map(([y,n])=>[y,n==null?'Not read':L.bury.approx.includes(y)?'About '+n:n])),
     L.bury.other.map(([p,rows,src])=>h('div.bury2',h('h3',`The same in ${p}, Norway`),h('p','After the hard winter of 1740, burials in 1741 and 1742 were twice what they were in 1744. In late 1741 most of the dead were children.'),cols(rows,{short:4,unit:'burials',mark:rows.map((_,k)=>k)}),h('p.small.soft',ext('Source: '+src[0],src[1])))))),
-  causeSect(HE),twinSect(HE,L),
+  twinSect(HE,L),
  h('section.band.wash.lsec',{id:'learn-work'},h('h2','Nearly everyone farmed'),h('p.lede',`${work.n} ancestors have their work written down.`),h('div.duo2',{style:'margin-top:20px'},h('div',rowsOf(work.rows.map(r=>[r[0],r[1]]),null,1),nums(['Work','Ancestors'],work.rows.map(r=>[r[0],r[1]]))),h('div.why',{style:'margin-top:0'},h('h3','What the work words mean'),h('p','Cottager, lay judge, lodger, sheriff: the pages use the English word, and a tap on it shows the word in the record.'),h('p',h('a.btn',{href:'#learn-oldwords'},'See all the old words'))))),
   jailSect(L.jail),bookSect(L.book),
   kinSect(L,sect),...familySects(sect,at,{cols,rowsOf,nums,pc,PER}),
