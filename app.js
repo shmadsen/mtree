@@ -10,7 +10,7 @@ function h(tag,props,...kids){
  e.append(...kids.flat(3).filter(k=>k!=null&&k!==false&&k!==''));return e
 }
 // A copy opened straight from a folder can't fetch files, so open.html carries the data in data.js.
-const PACK=new Set(['health','notables','lines','world','open','years','clans','about','find','tales','tour','learn']),cache={},load=n=>cache[n]??=window.DATA?.[n]?Promise.resolve(window.DATA[n]):PACK.has(n)?load('pack').then(p=>p[n]):fetch('data/'+n+'.json?v=icons26b').then(r=>{if(!r.ok)throw Error('Could not load '+n);return r.json()}).catch(e=>{delete cache[n];throw e})
+const PACK=new Set(['health','notables','lines','world','open','years','clans','about','find','tales','tour','learn']),cache={},load=n=>cache[n]??=window.DATA?.[n]?Promise.resolve(window.DATA[n]):PACK.has(n)?load('pack').then(p=>p[n]):fetch('data/'+n+'.json?v=icons27b').then(r=>{if(!r.ok)throw Error('Could not load '+n);return r.json()}).catch(e=>{delete cache[n];throw e})
 // Replace an element's children, leaving out anything empty or false.
 const setKids=(el,...kids)=>(el.replaceChildren(...kids.flat(3).filter(k=>k!=null&&k!==false&&k!=='')),el)
 let P=[],down=[]
@@ -196,6 +196,8 @@ function climb(root){const out=new Map([[root,[P[root].g||0,0]]]),walk=t=>{const
  by.forEach((d,t)=>{for(const [i,n] of d)if(!out.has(i))out.set(i,[t?n:by[1].get(i)??n,t])});return out}
 function makeViews(){
  const G=new Set([364]);for(const i of G)for(const [a] of P[i].u)G.add(a)
+ // An ancestor whose row has no generation or rating yet takes them from the links themselves, so every view can place and count them.
+ {const C=climb(364);for(const i of G){const [g,b]=C.get(i);if(P[i].g==null)P[i].g=g;if(P[i].b==null)P[i].b=b}}
  // Brothers, sisters, husbands, wives and their families, as far as the record follows them without touching another ancestor.
  const kinOf=A=>{const s=new Set(A);for(const c of s){for(const [k] of down[c])if(!G.has(k))s.add(k);if(!G.has(c))for(const [a] of P[c].u)if(!G.has(a))s.add(a)}return s}
  const folks=P[364].u.map(x=>x[0]),roots=[];for(const f of folks)for(const [r] of P[f].u)roots[P[r].l]=r
@@ -341,7 +343,8 @@ window.keptWords=()=>WORDS.filter(w=>w[4]==='k'&&w[0]!=='cottagers').map(([f,e,l
 ;
 // tree.js
 // Ancestor tree and fan chart.
-{let leads=false
+// Scott, 1 Jan 2027: "the FAN MUST contain probable ancestors too". Every ancestor with a link of any rating shows from the start; the box hides them again.
+{let leads=true
 const parents=i=>P[i].u.filter(([,g])=>leads||g<2)
 const behind=(()=>{const m=new Map;return i=>{const k=i+(leads?'L':'');if(!m.has(k)){const s=new Set([i]);for(const c of s)for(const [a] of parents(c))s.add(a);m.set(k,s.size-1)}return m.get(k)}})()
 const GEN=['','Parents','Grandparents','Great-grandparents'],genName=g=>GEN[g]??(g-2)+(['th','st','nd','rd'][(g-2)%100>10&&(g-2)%100<14?0:(g-2)%10]||'th')+' great-grandparents'
@@ -350,7 +353,7 @@ const views=(on,i=VIEW.root)=>h('div.seg.views',[['walk','Walk','#walk'+(i===VIE
 window.treeViews=views
 const dash=['','8 6','2 6','2 6','1 5']
 const key=()=>h('div.key',...RATING.slice(0,leads?5:2).map((t,g)=>{const s=h('span');s.innerHTML=`<svg width="30" height="8"><path d="M0 4H30" stroke="currentColor" stroke-width="2.4" stroke-dasharray="${dash[g]}"/></svg>`;s.append(t);return s}),h('span.kend',h('i.stop'),'Line ends'),h('span.kend',h('i.stop.lead'),'A lead goes further'),vkey())
-const toggle=redraw=>h('label.chip',{title:'Also show Lead and Conflict links'},h('input',{type:'checkbox',id:'leads',checked:leads,onchange:e=>{leads=e.target.checked;redraw()}}),'Possible ancestors')
+const toggle=redraw=>h('label.chip',{title:'Show or hide ancestors whose link is not proven yet'},h('input',{type:'checkbox',id:'leads',checked:leads,onchange:e=>{leads=e.target.checked;redraw()}}),'Possible ancestors')
 // Card sizes: close generations get a full card, the rest a slim one.
 // On a phone every card is narrow, so a person and their parents fit side by side.
 let slim=false;const wide=g=>slim||g<4,CW=g=>slim?128:wide(g)?304:276,CH=g=>slim?92:wide(g)?76:44,X=g=>slim?g*154:g<4?g*378:4*378+(g-4)*344
@@ -403,7 +406,7 @@ routes.tree=async(id,reroot)=>{
  const cm=camera(view,cam,move,{min:.12,max:2})
  const dsel=h('select',{id:'depth','aria-label':'Generations to open',onchange:e=>{depth=memo.depth=+e.target.value;open.clear();layout();Object.assign(cam,fitCam());move()}},[...upTo20(2).map(n=>[n,n+' generations']),[99,'Every generation']].map(([v,t])=>h('option',{value:v,selected:v===depth},t)))
  const jumpTo=l=>{const v=nodes.find(v=>v.g+g0===2&&P[v.n].l===l);if(v)glide(view,cam,{k:Math.max(cam.k,.8),x:view.clientWidth*.12-v.x*Math.max(cam.k,.8),y:view.clientHeight/2-v.y*Math.max(cam.k,.8)},move)}
- const bar=h('div.float.bar1',h('h1',i===VIEW.root?'Family tree':'Ancestors of '+P[i].n),views('tree',i),...folded(()=>leads?1:0,dsel,toggle(()=>{layout();move();view.querySelector('.key').replaceWith(key())})),
+ const bar=h('div.float.bar1',h('h1',i===VIEW.root?'Family tree':'Ancestors of '+P[i].n),views('tree',i),...folded(()=>leads?0:1,dsel,toggle(()=>{layout();move();view.querySelector('.key').replaceWith(key())})),
   !top?h('a.btn',{href:'#tree'},'Back to '+firstName(VIEW.root)):VIEW.lines.length>1&&h('div.jump',VIEW.lines.map(l=>[LINE[l],l]).map(([n,l])=>h('button',{type:'button',style:`--c:var(--l${l})`,onclick:()=>jumpTo(l)},n))))
  layout();view.append(world,heads,zoomer(cm,fit),key(),mm)
  if(kids.length)world.append(...kids.map(([c],n)=>{const y=byPath.get(String(i)).y+(n-(kids.length-1)/2)*54;return h('div.card.slim',{style:`left:0;top:${y-23}px;width:206px;height:46px;${color(P[c])}`},h('a.who',{href:'#root-'+c},face(P[c]),h('span',h('b',P[c].n),h('small','Child'))))}))
@@ -414,7 +417,7 @@ routes.tree=async(id,reroot)=>{
 function upTo20(from){return Array.from({length:21-from},(x,n)=>n+from)}
 routes.fan=async id=>{
  const i=id&&P[+id]?+id:VIEW.root,g0=i===VIEW.root?P[i].g||0:0,box=h('aside.panel',{hidden:true}),view=h('div.canvas.treebg'),cam={x:0,y:0,k:1},ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),gr=document.createElementNS(ns,'g'),fine=document.createElementNS(ns,'g');svg.setAttribute('class',phone()?'fan pk':'fan');svg.append(gr)
- const ALL=30,half=innerWidth>700;let rings=half?ALL:4,mode='family',sel=null,tall=8,box4=[0,0,0,0];const R0=58,D=g=>g<4?70:g<6?74:g<9?62:50,out=g=>{let r=R0;for(let n=1;n<=g;n++)r+=D(n);return r}
+ const ALL=30,half=innerWidth>700;let rings=half?ALL:4,mode='family',sel=null,anyWeak=false,capped=0,tall=8,box4=[0,0,0,0];const R0=58,D=g=>g<4?70:g<6?74:g<9?62:50,out=g=>{let r=R0;for(let n=1;n<=g;n++)r+=D(n);return r}
  // Names are sized for the screen, not for the drawing, so they never balloon. Every name in a ring has the same size (Scott, 1 Jan 2027:
  // "these look randomly sized"). The size comes from the ring: what fits in about seven blocks of ten, never more than the ring inside it.
  // A block too thin for that size stays empty until the fan is zoomed in, and a long name is cut short, never shrunk.
@@ -433,23 +436,24 @@ routes.fan=async id=>{
   fine.replaceChildren(...put)}
  const pt=(r,a)=>[r*Math.cos(a),r*Math.sin(a)].map(v=>v.toFixed(1)).join(' ')
  const el=(n,a,t)=>{const e=document.createElementNS(ns,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;gr.append(e);return e}
- const lit=p=>{const a=p?.split(',')||[];for(const e of gr.querySelectorAll('path:not(.gap)')){const q=e.dataset.p;const same=!!p&&q.split(',').at(-1)===a.at(-1);e.classList.toggle('on',!!p&&(same||p.startsWith(q+',')));e.classList.toggle('dim',!!p&&!(same||p.startsWith(q+',')||q.startsWith(p+',')))}}
+ const lit=p=>{const a=p?.split(',')||[];for(const e of gr.querySelectorAll('path:not(.gap):not(.hatch):not(.onward)')){const q=e.dataset.p;const same=!!p&&q.split(',').at(-1)===a.at(-1);e.classList.toggle('on',!!p&&(same||p.startsWith(q+',')));e.classList.toggle('dim',!!p&&!(same||p.startsWith(q+',')||q.startsWith(p+',')))}}
  const century=p=>p.y?Math.max(0,Math.min(4,Math.floor(p.y/100)-15)):null
  // Each branch gets room by how many known ancestors it leads to, so deep lines stay readable.
- const room=(n,g,trail)=>{if(g>=rings)return 1;const u=parents(n).slice(0,2).filter(([a])=>!trail.includes(a));let s=0;for(const [a] of u)s+=room(a,g+1,[...trail,a]);return Math.max(1,s+(u.length===1&&g<6?.6:0))}
- function draw(){gr.replaceChildren();blocks=[];tall=1;box4=[0,0,0,0];const memo=new Map,share=(n,g,t)=>{const k=n+'|'+g;if(!memo.has(k))memo.set(k,room(n,g,t));return Math.pow(memo.get(k),.72)}
-  const seg=(n,g,a0,a1,rt,path,trail,fam)=>{tall=Math.max(tall,g);if(i!==VIEW.root||g+g0<3)fam=P[n].l;for(const a of [a0,(a0+a1)/2,a1]){const r=out(g),x=r*Math.cos(a),y=r*Math.sin(a);box4=[Math.min(box4[0],x),Math.min(box4[1],y),Math.max(box4[2],x),Math.max(box4[3],y)]}const p=P[n],r0=g?out(g-1):0,r1=out(g),big=a1-a0>Math.PI?1:0
+ const room=(n,g,trail)=>{if(g>=rings)return 1;const u=parents(n).slice(0,2).filter(([a])=>!trail.includes(a));let s=0;for(const [a] of u)s+=room(a,g+1,[...trail,a]);return Math.max(1,s+(u.length===1?g<6?.6:.3:0))}
+ function draw(){gr.replaceChildren();gr.insertAdjacentHTML('beforeend','<defs><pattern id="fanhatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3.2" height="7" style="fill:var(--fanmix)" opacity=".6"/></pattern></defs>');anyWeak=false;capped=0;blocks=[];tall=1;box4=[0,0,0,0];const memo=new Map,share=(n,g,t)=>{const k=n+'|'+g;if(!memo.has(k))memo.set(k,room(n,g,t));return Math.pow(memo.get(k),.72)}
+  const seg=(n,g,a0,a1,rt,path,trail,fam,weak)=>{tall=Math.max(tall,g);if(i!==VIEW.root||g+g0<3)fam=P[n].l;for(const a of [a0,(a0+a1)/2,a1]){const r=out(g),x=r*Math.cos(a),y=r*Math.sin(a);box4=[Math.min(box4[0],x),Math.min(box4[1],y),Math.max(box4[2],x),Math.max(box4[3],y)]}const p=P[n],r0=g?out(g-1):0,r1=out(g),big=a1-a0>Math.PI?1:0
    const e=g?el('path',{d:`M${pt(r0,a0)}A${r0} ${r0} 0 ${big} 1 ${pt(r0,a1)}L${pt(r1,a1)}A${r1} ${r1} 0 ${big} 0 ${pt(r1,a0)}Z`,tabindex:g<5?0:-1,'aria-label':p.n}):el('path',{d:`M${R0} 0A${R0} ${R0} 0 1 1 ${-R0} 0A${R0} ${R0} 0 1 1 ${R0} 0Z`})
-   const c=century(p);e.style.fill=!g?'var(--fjord)':mode==='family'?`color-mix(in oklab,var(--f${fam>=0?fam:4}),var(--fanmix) ${Math.min(40,g*4)}%)`:mode==='ends'?(lineEnd(p)?lineLead(p)?'var(--sun)':'var(--c4)':`color-mix(in oklab,var(--f${fam>=0?fam:4}) 45%,var(--fanmix))`):mode==='proof'?['var(--p0)','var(--p1)','var(--p2)','var(--p3)','var(--p2)'][p.b??2]:c==null?'var(--f4)':`var(--c${c})`;e.dataset.p=path
-   e.addEventListener('mousemove',x=>{tip(x,h('b',p.n),h('span',[dates(p),p.h].filter(Boolean).join(', ')),h('span',about(p)),g&&vtext(n,rt)?h('span',vtext(n,rt)):'',p.b>0?h('span','Weakest link: '+RATING[p.b]):'');lit(path)});e.addEventListener('mouseleave',()=>{tip();lit(sel)})
+   const c=century(p);e.style.fill=!g?'var(--fjord)':mode==='family'?`color-mix(in oklab,var(--f${fam>=0?fam:4}),var(--fanmix) ${Math.min(40,g*4)}%)`:mode==='ends'?(lineEnd(p)?lineLead(p)?'var(--sun)':'var(--c4)':`color-mix(in oklab,var(--f${fam>=0?fam:4}) 45%,var(--fanmix))`):mode==='proof'?['var(--p0)','var(--p1)','var(--p2)','var(--p3)','var(--p2)'][p.b??2]:c==null?'var(--f4)':`var(--c${c})`;e.dataset.p=path;if(weak){anyWeak=true;e.classList.add('poss');el('path',{class:'hatch',d:e.getAttribute('d')})}
+   e.addEventListener('mousemove',x=>{tip(x,h('b',p.n),h('span',[dates(p),p.h].filter(Boolean).join(', ')),h('span',about(p)),g&&vtext(n,rt)?h('span',vtext(n,rt)):'',weak?h('span','Possible ancestor. This line is not proven yet.'):'',p.b>0?h('span','Weakest link: '+RATING[p.b]):'');lit(path)});e.addEventListener('mouseleave',()=>{tip();lit(sel)})
    const go=()=>{sel=path;lit(sel);drawer(box,n,[n!==i&&p.u.length?h('a.btn',{href:'#fan-'+n},'Start here'):null]).then(()=>requestAnimationFrame(fit))};e.addEventListener('click',go);e.addEventListener('keydown',k=>{if(k.key==='Enter')go()})
    const m=(a0+a1)/2,r=g?(r0+r1)/2:0,arc=g?(a1-a0)*r:R0*2;blocks.push({n,g,rt,m,x:r*Math.cos(m),y:r*Math.sin(m),r0:g?r0:0,r1:g?r1:R0*2,arc,w:p.n.split(' ').filter((x,j,a)=>j||a.length<2||!/\.$/.test(x))})
-  if(g<rings){const u=parents(n).slice(0,2).filter(([a])=>!trail.includes(a)),w=u.map(([a])=>share(a,g+1,[...trail,a])),none=u.length===1&&g<6?Math.max(.6,w[0]*.22):0,sum=w.reduce((a,b)=>a+b,0)+none;let at=a0;u.forEach(([a,r],j)=>{const to=at+(a1-a0)*w[j]/sum;seg(a,g+1,at,to,r,path+','+a,[...trail,a],fam);at=to});if(none){const q0=out(g),q1=out(g+1);el('path',{class:'gap',d:`M${pt(q0,at)}A${q0} ${q0} 0 0 1 ${pt(q0,a1)}L${pt(q1,a1)}A${q1} ${q1} 0 0 0 ${pt(q1,at)}Z`})}}}
-  half?seg(i,0,-Math.PI*1.04,Math.PI*.04,0,String(i),[i]):seg(i,0,-Math.PI/2,Math.PI*1.5,0,String(i),[i]);ringArc=[];for(const b of blocks)(ringArc[b.g]??=[]).push(b.arc);for(const a of ringArc)a?.sort((x,y)=>x-y);gr.append(fine);move();lit(sel);legend.replaceChildren(...(mode==='family'?VIEW.lines.map(l=>[LINE[l],`var(--f${l})`]):mode==='ends'?[['Line ends here','var(--c4)'],['Line ends, but a lead goes further','var(--sun)']]:mode==='proof'?[['Found in records all the way','var(--p0)'],['Probable','var(--p1)'],['Lead','var(--p2)'],['Conflict','var(--p3)']]:[...['1500s','1600s','1700s','1800s','1900s'].map((t,n)=>[t,`var(--c${n})`]),['Birth year unknown','var(--f4)']]).map(([n,c])=>h('span',h('i',{style:'background:'+c}),n)),vkey(),half&&tall>8?h('span.fend','Zoom in to see more names.'):'',rings<ALL&&tall<rings?h('span.fend',leads?`These lines stop at generation ${tall}.`:`Known lines stop at generation ${tall}. Turn on Possible ancestors to look further.`):'')}
+  if(g<rings){const u=parents(n).slice(0,2).filter(([a])=>!trail.includes(a)),w=u.map(([a])=>share(a,g+1,[...trail,a])),none=u.length===1?g<6?Math.max(.6,w[0]*.22):Math.max(.3,w[0]*.16):0,sum=w.reduce((a,b)=>a+b,0)+none;let at=a0;u.forEach(([a,r],j)=>{const to=at+(a1-a0)*w[j]/sum;seg(a,g+1,at,to,r,path+','+a,[...trail,a],fam,weak||r>1);at=to});if(none){const q0=out(g),q1=out(g+1);el('path',{class:'gap',d:`M${pt(q0,at)}A${q0} ${q0} 0 0 1 ${pt(q0,a1)}L${pt(q1,a1)}A${q1} ${q1} 0 0 0 ${pt(q1,at)}Z`})}}
+  else if(parents(n).some(([a])=>!trail.includes(a))){capped++;const q=out(g)+5;el('path',{class:'onward',d:`M${pt(q,a0+Math.min(.004,(a1-a0)/6))}A${q} ${q} 0 ${a1-a0>Math.PI?1:0} 1 ${pt(q,a1-Math.min(.004,(a1-a0)/6))}`})}}
+  half?seg(i,0,-Math.PI*1.04,Math.PI*.04,0,String(i),[i]):seg(i,0,-Math.PI/2,Math.PI*1.5,0,String(i),[i]);ringArc=[];for(const b of blocks)(ringArc[b.g]??=[]).push(b.arc);for(const a of ringArc)a?.sort((x,y)=>x-y);gr.append(fine);move();lit(sel);legend.replaceChildren(...(mode==='family'?VIEW.lines.map(l=>[LINE[l],`var(--f${l})`]):mode==='ends'?[['Line ends here','var(--c4)'],['Line ends, but a lead goes further','var(--sun)']]:mode==='proof'?[['Found in records all the way','var(--p0)'],['Probable','var(--p1)'],['Lead','var(--p2)'],['Conflict','var(--p3)']]:[...['1500s','1600s','1700s','1800s','1900s'].map((t,n)=>[t,`var(--c${n})`]),['Birth year unknown','var(--f4)']]).map(([n,c])=>h('span',h('i',{style:'background:'+c}),n)),vkey(),anyWeak?h('span',h('i.hk'),'Possible, not proven yet'):'',capped?h('button.fmore',{type:'button',onclick:()=>{rings=ALL;const s=document.getElementById('rings');if(s)s.value=ALL;draw();fit()}},`${capped} ${capped===1?'line goes':'lines go'} further back, marked with a dark edge. Show every generation`):'',half&&tall>8?h('span.fend','Zoom in to see more names.'):'',rings<ALL&&tall<rings?h('span.fend',leads?`These lines stop at generation ${tall}.`:`Known lines stop at generation ${tall}. Turn on Possible ancestors to look further.`):'')}
  const legend=h('div.key.sw')
- const fit=()=>{const w=view.clientWidth,hh=view.clientHeight,R=out(tall)+10;if(half){const [a,b,c,d]=box4,B=Math.max(d,R0),k=Math.min(1.1,(w-40)/(c-a),(hh-36)/(B-b));return glide(view,cam,{k,x:w/2-(a+c)/2*k,y:18+(hh-36-(B-b)*k)/2-b*k},move,380)}const foot=innerWidth<=700?Math.max(110,legend.offsetHeight+78):110;glide(view,cam,{k:Math.min(w,hh-foot-16)/2/R,x:w/2,y:(hh-foot)/2},move,380)}
+ const fit=()=>{const w=view.clientWidth,hh=view.clientHeight,R=out(tall)+10;if(half){const [a,b,c,d]=box4,B=Math.max(d,R0),top=legend.offsetHeight+30,k=Math.min(1.1,(w-40)/(c-a),(hh-top-18)/(B-b));return glide(view,cam,{k,x:w/2-(a+c)/2*k,y:top+(hh-top-18-(B-b)*k)/2-b*k},move,380)}const foot=innerWidth<=700?Math.max(110,legend.offsetHeight+78):110;glide(view,cam,{k:Math.min(w,hh-foot-16)/2/R,x:w/2,y:(hh-foot)/2},move,380)}
  const cm=camera(view,cam,move,{min:.12,max:16});view.append(svg,zoomer(cm,fit),legend);draw()
- const bar=h('div.float.bar1',h('h1',i===VIEW.root?'Ancestor fan':'Ancestors of '+P[i].n),views('fan',i),...folded(()=>(mode!=='family')+(leads?1:0),h('select',{id:'rings','aria-label':'Rings',onchange:e=>{rings=+e.target.value;draw();fit()}},[...upTo20(4),ALL].map(n=>h('option',{value:n,selected:n===rings},n===ALL?'Every generation':n+' generations'))),
+ const bar=h('div.float.bar1',h('h1',i===VIEW.root?'Ancestor fan':'Ancestors of '+P[i].n),views('fan',i),...folded(()=>(mode!=='family')+(leads?0:1),h('select',{id:'rings','aria-label':'Rings',onchange:e=>{rings=+e.target.value;draw();fit()}},[...upTo20(4),ALL].map(n=>h('option',{value:n,selected:n===rings},n===ALL?'Every generation':n+' generations'))),
   h('select',{id:'fanby','aria-label':'Color by',onchange:e=>{mode=e.target.value;draw()}},[['family','Color by family'],['proof','Color by proof'],['century','Color by century'],['ends','Show where lines end']].map(([v,t])=>h('option',{value:v},t))),toggle(draw)),i!==VIEW.root&&h('a.btn',{href:'#fan'},'Back to '+firstName(VIEW.root)))
  box.addEventListener('shut',()=>{sel=null;lit();requestAnimationFrame(fit)})
  return {full:true,view:h('div.stage',bar,h('div.split',view,box)),ready:()=>{const w=view.clientWidth,hh=view.clientHeight;Object.assign(cam,{k:half?.2:.4,x:w/2,y:half?hh*.8:hh/2});fit()}}
@@ -466,7 +470,8 @@ const shade=b=>h('figure.shade',{'aria-hidden':'true'},h('img',{src:'img/'+b.n+'
 const quilt=(L,to)=>h('div.quilt',L.map(l=>h('a',{href:to(l),style:`--f:var(--f${LINE.indexOf(l.name)})`},h('img',{src:'img/'+l.image+(phone()?'-s':'')+'.jpg',alt:''}),h('span',h('b',l.name),h('small',to===toWalk?P[l.root].n.replace(/ .* /,' '):'From '+l.from)))))
 const toWalk=l=>'#walk-'+l.root,toLine=l=>'#line-'+l.slug
 {let last=0,auto=null
-const settled=i=>P[i].u.filter(([a,g])=>g<2&&P[a].m==null)
+// Possible parents (Lead, not checked yet) are steps too, and the card says so. Scott, 1 Jan 2027: a line must not look ended while the record holds more.
+const settled=i=>P[i].u.filter(([a])=>P[a].m==null)
 // The longest settled line behind a person, as a list of the steps.
 const far=(()=>{const m=new Map;return i=>{if(m.has(i))return m.get(i);m.set(i,[]);let best=[];for(const [a] of settled(i)){const w=[a,...far(a)];if(w.length>best.length)best=w}m.set(i,best);return best}})()
 const whose=p=>p.w==='f'?'Her':p.w==='m'?'His':'A',part=(p,q)=>{const w=q.w==='f'?'mother':q.w==='m'?'father':'parent';return w==='parent'&&whose(p)==='A'?'A parent':whose(p)+' '+w}
@@ -481,7 +486,7 @@ routes.walk=async id=>{
  const first=p.n.split(' ')[0],line=(d.life||'').match(/^.{20,170}?[.](?=\s|$)/)?.[0]||(d.work&&d.work.length<90?d.work+(/[.]$/.test(d.work)?'':'.'):''),now=new Date().getFullYear()
  const go1=a=>{location.hash='walk-'+a},all=deep.length>2&&h('button.btn.glass.walkall',{type:'button','data-t':'All the way back',onclick:()=>{if(auto)return halt();auto={path:deep.slice()};next()}},auto?'Stop here':'All the way back')
  const next=()=>{if(!auto)return;const a=auto.path.shift();if(a==null)return halt();auto.t=setTimeout(()=>location.replace('#walk-'+a),calm.matches?1400:auto.on?1500:150);auto.on=1}
- const card=([a,g])=>{const q=P[a];return h('a.par',{href:'#walk-'+a,style:FAMILY(q)},face(q),h('span',h('small',(g?'Probably '+part(p,q).toLowerCase():part(p,q))),h('b',q.n),h('small',[dates(q),q.h].filter(Boolean).join(', '))))}
+ const card=([a,g])=>{const q=P[a];return h('a.par',{href:'#walk-'+a,style:FAMILY(q)},face(q),h('span',h('small',(g>1?'Possibly '+part(p,q).toLowerCase()+', not proven yet':g?'Probably '+part(p,q).toLowerCase():part(p,q))),h('b',q.n),h('small',[dates(q),q.h].filter(Boolean).join(', '))))}
  const gone=up.length===1?(P[up[0][0]].w==='f'?'father':P[up[0][0]].w==='m'?'mother':'other parent'):''
  const strip=h('div.trail',{role:'list'},way.map(k=>h('a',{href:'#walk-'+k,role:'listitem','aria-label':P[k].n,title:P[k].n,'aria-current':k===i&&'step',style:color(P[k])},P[k].x&&!P[k].t?initials(P[k].n):P[k].p?h('img',{src:small(P[k]),alt:''}):initials(P[k].n))))
  return {leave:()=>{if(auto)clearTimeout(auto.t)},ready:()=>{const c=strip.lastElementChild;if(c)strip.scrollLeft=c.offsetLeft;if(auto)next()},view:[bar,h('section.walk.'+dir+(auto?'.going':''),{style:FAMILY(p)},shade(b),
@@ -528,7 +533,7 @@ routes.lives=async()=>{
  const st=routes.lives.st??={l:-1,year:1755,v:VIEW},ROW=23,box=h('aside.panel',{hidden:true}),cv=h('canvas.livecv',{'aria-label':'Chart of ancestors’ lifetimes'}),scroll=h('div.lives',cv),head=h('div.liveaxis'),count=h('div.float.alive');let bars=[],H=0,sel=null
  if(st.v!==VIEW){st.v=VIEW;st.l=-1}
  const Y0=1560,Y1=2030,L=14
- const layout=()=>{bars=[];let y=52;const pool=P.filter(p=>p.g!=null&&inV(p.i)&&p.b<2&&p.y&&p.i!==364&&!p.x)
+ const layout=()=>{bars=[];let y=52;const pool=P.filter(p=>p.g!=null&&inV(p.i)&&p.y&&p.i!==364&&!p.x)
   for(let l=0;l<4;l++){if(st.l>=0?st.l!==l:!VIEW.lines.includes(l))continue;const a=pool.filter(p=>st.l===l?inL(p.i,l):p.l===l).map(p=>({p,a:p.y,b:p.e||Math.min(2026,p.y+45),open:!p.e})).sort((x,y)=>y.p.g-x.p.g||x.a-y.a),lanes=[];bars.push({title:LINE[l],l,y});y+=36
    a.sort((x,y)=>x.a-y.a);for(const b of a){let n=lanes.findIndex(e=>e+4<b.a);if(n<0){n=lanes.length;lanes.push(0)}lanes[n]=b.b;bars.push({...b,y:y+n*ROW,l})}y+=lanes.length*ROW+30}
   H=y}
@@ -536,20 +541,20 @@ routes.lives=async()=>{
  const paint=()=>{const w=scroll.clientWidth,d=Math.min(devicePixelRatio||1,H>7000?1.5:2);if(!w)return;cv.style.height=H+'px';cv.width=w*d;cv.height=H*d;const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,H)
   const col=[0,1,2,3].map(n=>tone('--m'+n)),ink=tone('--mv'),line=tone('--mline');c.fillStyle=line;for(let v=1600;v<=2000;v+=50)c.fillRect(X(v),0,1,H)
   c.textBaseline='middle';for(const b of bars){if(b.title){c.font='26px "Young Serif",Georgia,serif';c.fillStyle=col[b.l];c.fillText(b.title,L,b.y+12);continue}
-   const x=X(b.a),r=Math.max(4,X(b.b)-x),on=b.a<=st.year&&b.b>=st.year;c.globalAlpha=sel===b.p.i?1:on?1:.34;if(b.open){const g=c.createLinearGradient(x,0,x+r,0);g.addColorStop(0,col[b.l]);g.addColorStop(1,col[b.l].replace('rgb(','rgba(').replace(')',',0)'));c.fillStyle=g}else c.fillStyle=col[b.l];c.beginPath();c.roundRect(x,b.y,r,ROW-4,4);c.fill()
+   const x=X(b.a),r=Math.max(4,X(b.b)-x),on=b.a<=st.year&&b.b>=st.year;c.globalAlpha=sel===b.p.i?1:on?1:.34;if(b.open){const g=c.createLinearGradient(x,0,x+r,0);g.addColorStop(0,col[b.l]);g.addColorStop(1,col[b.l].replace('rgb(','rgba(').replace(')',',0)'));c.fillStyle=g}else c.fillStyle=col[b.l];const poss=b.p.b>1;if(poss)c.globalAlpha*=.42;c.beginPath();c.roundRect(x,b.y,r,ROW-4,4);c.fill();if(poss){c.globalAlpha=sel===b.p.i||on?1:.6;c.setLineDash([5,4]);c.strokeStyle=col[b.l];c.lineWidth=1.5;c.stroke();c.setLineDash([])}
    if(sel===b.p.i){c.strokeStyle=ink;c.lineWidth=2.5;c.stroke()}
-   c.globalAlpha=on||sel===b.p.i?1:.75;c.save();c.beginPath();c.rect(x,b.y,r-3,ROW);c.clip();c.font='600 12.5px "Hanken Grotesk",sans-serif';c.fillStyle=on?'#fff':ink;c.fillText(b.p.n,x+6,b.y+(ROW-4)/2+.5);c.restore();c.globalAlpha=1}
+   c.globalAlpha=on||sel===b.p.i?1:.75;c.save();c.beginPath();c.rect(x,b.y,r-3,ROW);c.clip();c.font='600 12.5px "Hanken Grotesk",sans-serif';c.fillStyle=on&&!poss?'#fff':ink;c.fillText(b.p.n,x+6,b.y+(ROW-4)/2+.5);c.restore();c.globalAlpha=1}
   c.fillStyle=ink;c.fillRect(X(st.year)-1,0,2,H)
   head.replaceChildren(...[1600,1650,1700,1750,1800,1850,1900,1950,2000].map(v=>h('span',{style:`left:${X(v)}px`},v)))
-  const al=bars.filter(b=>b.p&&b.a<=st.year&&b.b>=st.year&&!b.open).length;count.style.left=Math.max(110,Math.min(w-110,X(st.year)))+'px';count.replaceChildren(h('b',String(st.year)),h('span',al+(al===1?' ancestor alive':' ancestors alive')))}
+  const al=bars.filter(b=>b.p&&b.p.b<2&&b.a<=st.year&&b.b>=st.year&&!b.open).length;count.style.left=Math.max(110,Math.min(w-110,X(st.year)))+'px';count.replaceChildren(h('b',String(st.year)),h('span',al+(al===1?' ancestor alive':' ancestors alive')))}
  const at=e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;return [x,y,bars.find(b=>b.p&&y>=b.y&&y<b.y+ROW-3&&x>=X(b.a)&&x<=Math.max(X(b.b),X(b.a)+4))]};let q=0,hold=false
  const later=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;paint()})},setYear=x=>{const w=scroll.clientWidth;st.year=Math.max(Y0+10,Math.min(2026,Math.round(Y0+(x-L)/(w-L*2)*(Y1-Y0))));range.value=st.year;later()}
- cv.addEventListener('mousemove',e=>{const [x,,b]=at(e);cv.style.cursor=b?'pointer':'ew-resize';if(b)tip(e,h('b',b.p.n),h('span',[dates(b.p),b.p.h].filter(Boolean).join(', ')),h('span',about(b.p)),b.open?h('span','Year of death unknown'):'');else tip();if(hold)setYear(x)})
+ cv.addEventListener('mousemove',e=>{const [x,,b]=at(e);cv.style.cursor=b?'pointer':'ew-resize';if(b)tip(e,h('b',b.p.n),h('span',[dates(b.p),b.p.h].filter(Boolean).join(', ')),h('span',about(b.p)),b.open?h('span','Year of death unknown'):'',b.p.b>1?h('span','Possible ancestor, not proven yet'):'');else tip();if(hold)setYear(x)})
  cv.addEventListener('mouseleave',()=>{tip();hold=false});cv.addEventListener('mousedown',e=>{const [x,,b]=at(e);if(!b){hold=true;setYear(x)}});addEventListener('mouseup',()=>{hold=false})
  cv.addEventListener('click',e=>{const [x,,b]=at(e);if(b){sel=b.p.i;tip();drawer(box,sel,[h('a.btn',{href:'#tree-'+sel},'In the tree')])}else setYear(x)});box.addEventListener('shut',()=>{sel=null;later()})
  const range=h('input',{type:'range',id:'lyear',min:Y0+10,max:2026,value:st.year,'aria-label':'Year',oninput:e=>{st.year=+e.target.value;later()}})
  const ro=new ResizeObserver(later),mo=new MutationObserver(later)
- const bar=h('div.float.bar1',h('h1','Lifetimes'),treeViews('lives'),...folded(()=>st.l>=0?1:0,VIEW.lines.length>1&&h('select',{id:'lline','aria-label':'Family',onchange:e=>{st.l=+e.target.value;layout();later()}},lineOpts('All families').map(([l,n])=>h('option',{value:l,selected:st.l===l},n))),h('label.yearpick','Year',range)),h('p.soft.small','Drag the line to a year. Faded ends mean the year of death is unknown.'))
+ const bar=h('div.float.bar1',h('h1','Lifetimes'),treeViews('lives'),...folded(()=>st.l>=0?1:0,VIEW.lines.length>1&&h('select',{id:'lline','aria-label':'Family',onchange:e=>{st.l=+e.target.value;layout();later()}},lineOpts('All families').map(([l,n])=>h('option',{value:l,selected:st.l===l},n))),h('label.yearpick','Year',range)),h('p.soft.small','Drag the line to a year. Faded ends mean the year of death is unknown. Pale bars with a dashed edge are possible ancestors, not proven yet.'))
  layout();return {full:true,view:h('div.stage',bar,h('div.split.liveswrap',h('div.livecol',head,count,scroll),box)),leave:()=>{ro.disconnect();mo.disconnect()},ready:()=>{ro.observe(scroll);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});later();document.fonts?.ready.then(later)}}
 }
 
@@ -820,7 +825,7 @@ function generations(top,deepest){const rows=[...Array(deepest+1).keys()].map(d=
 // The share of the tree (both parents counted evenly at every step) with a settled ancestor on record by year v.
 const reaches=(n,v)=>P[n.i].y&&P[n.i].y<=v?1:n.kids.filter(k=>k.ok).reduce((s,k)=>s+reaches(k,v)/2,0)
 const span=(r,short)=>{const a=r.ys[0],b=r.ys.at(-1);return a==null?'':a===b?String(a):short&&String(a).slice(0,2)===String(b).slice(0,2)?a+'–'+String(b).slice(2):a+'–'+b}
-const st={by:'gen',root:364,l:-1,k:'end',s:'deep',n:40}
+const st={by:'gen',root:364,l:-1,k:'end',s:'deep',n:40};window.depthSt=st
 routes.depth=async id=>{
  // GOAL_Y is about when generation 23 lived, at the pace of this tree (learn.mjs).
  const [O,{pace}]=await Promise.all([load('open'),load('learn')]),GOAL_Y=Math.round(pace.at23/10)*10,next=new Map;for(const o of O)if(o.g>1)next.set(o.c,[...(next.get(o.c)||[]),o])
@@ -1740,7 +1745,7 @@ routes.person=async id=>{
  const jump=async e=>{const b=e.currentTarget;b.disabled=true;const J=await load('journal');b.replaceWith(h('ul.jr',d.log.map(s=>entry(J.find(x=>x.s===s)))))}
  // What to say in an empty box: some parents are unknown to every source read (unknown in the record).
  const missing=a=>{const k=P[a].nk;return k?.mother||k?.both||'Not found yet'}
- const mum=p.u.filter(([,g])=>g<2).slice(0,2),kin2=h('div.ped',h('div.gp',mum.flatMap(([a])=>{const u=P[a].u.filter(([,g])=>g<2).slice(0,2);return [0,1].map(n=>u[n]?mini2(u[n][0],u[n][1]):h('span.none',missing(a)))})),h('div.pa',(mum.length===1&&p.nk?.mother?[...mum,0]:mum.length?mum:[null]).map(m=>m?mini2(m[0],m[1]):h('span.none',p.nk?missing(i):p.u.some(x=>x[1]===2)?'Possible parents, not proven':p.u.length?'Parents listed, not checked yet':'Parents not found yet'))),h('div.me',{style:color(p)},face(p),h('b',p.n)))
+ const mum=p.u.slice(0,2),kin2=h('div.ped',h('div.gp',mum.flatMap(([a])=>{const u=P[a].u.slice(0,2);return [0,1].map(n=>u[n]?mini2(u[n][0],u[n][1]):h('span.none',missing(a)))})),h('div.pa',(mum.length===1&&p.nk?.mother?[...mum,0]:mum.length?mum:[null]).map(m=>m?mini2(m[0],m[1]):h('span.none',p.nk?missing(i):p.u.some(x=>x[1]===2)?'Possible parents, not proven':p.u.length?'Parents listed, not checked yet':'Parents not found yet'))),h('div.me',{style:color(p)},face(p),h('b',p.n)))
  const facts=[['Born',d.born||d.baptized&&'Baptized '+d.baptized],['Married',d.marriageRecord],['Died',d.died],['Cause of death',d.cause&&[d.cause.e+(d.cause.t?' (tentative)':''),d.cause.w&&!d.cause.e.toLowerCase().includes(d.cause.w.toLowerCase())&&h('small.soft','Written “'+d.cause.w+'”'),d.cause.n&&h('small.soft',d.cause.n),d.cause.u&&h('small',ext('The record',d.cause.u))]],['Unusual dates',d.dated&&['The dates stand',h('small.soft',d.dated)]],['Twin of',d.twin&&[d.twin.ids.map((a,n)=>[n?' and ':'',h('a',{href:'#person-'+a},P[a].n)]),d.twin.b&&h('small.soft','From a published study')]],['Forest Finn clan',d.clan&&[d.clan[0],h('small.soft',d.clan[1]?'Written down by a priest in 1695. ':'The name comes from later histories. ',h('a',{href:'#learn-clans'},'What a clan was'))]],['Kin name',d.kin&&kinLine(d.kin,p)],['Coming to America',d.am!=null&&h('a',{href:'#learn-america'},'When this family left, and what is known about why')],['Work',d.work]].filter(x=>x[1])
  const own=j=>pl.places[j].who.find(x=>x[0]===i&&x[4])?.[4]||''
  const wide=innerWidth>1000,placeList=byPlace.size?plist([...byPlace].slice(0,6).map(([j,b])=>h('a.pl',{href:'#atlas-'+j},kpin({...pl.places[j],k:own(j)[0]},`var(--l${p.l>=0&&p.l<4?p.l:4})`),h('span',h('b',pl.places[j].n),own(j)&&h('small.ktags',[...own(j)].filter(k=>KIND[k][1]).map(k=>KIND[k][1]).join(', ')),b.length?h('small',b.slice(0,2).join('; ').replace(/ · (?:residence|birth|baptism|death|burial|marriage|tax|work|family)(?:, [a-z]+)*(?=;|$)/g,'')):'')))):'',placeBox=byPlace.size?h('div.placebox',map,wide?'':placeList):''

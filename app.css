@@ -535,3 +535,8 @@ body.full main{display:flex;flex-direction:column}.outv{flex:none}
 .tkind{display:flex;flex-wrap:wrap;gap:2px 16px;align-items:center;font-size:16px}.tkind span{display:inline-flex;align-items:center;gap:6px}
 .tpat{margin-top:44px}.tpat>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 48px;margin-top:20px;max-width:1160px}.tpat article{border-top:1px solid color-mix(in oklab,var(--ink) 14%,transparent);padding-top:14px}
 @media(max-width:700px){.tkinds,.tpat>div{grid-template-columns:minmax(0,1fr)}}
+
+/* Possible ancestors on the fan, and lines that go on past the outer ring (1 Jan 2027) */
+.fan path.hatch{fill:url(#fanhatch);stroke:none;pointer-events:none}.fan path.poss{stroke-dasharray:4 3}
+.fan path.onward{fill:none;stroke:var(--ink);stroke-width:3.4;stroke-linecap:round;pointer-events:none}
+.sw i.hk{background:repeating-linear-gradient(45deg,var(--f0) 0 3px,color-mix(in oklab,var(--f0),var(--fanmix) 60%) 3px 6px)}.sw .fmore{font:inherit;font-weight:600;color:inherit;background:none;border:0;padding:0;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer;pointer-events:auto}
