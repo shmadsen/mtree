@@ -253,7 +253,7 @@ body{padding-bottom:calc(62px + env(safe-area-inset-bottom))}#menubtn{display:no
 .bar1.walkbar{display:none}
 /* Stories, profiles and pictures */
 .shead{position:relative;isolation:isolate;overflow:hidden;min-height:min(58vh,520px)}.shead .wpic{margin-top:16px}.chap{transition:background .3s}.chap.spoken>p:not(.when):not(.links){background:color-mix(in oklab,var(--sun) 30%,transparent);box-shadow:0 0 0 6px color-mix(in oklab,var(--sun) 30%,transparent);border-radius:2px}
-.person{grid-template-areas:"a k" "a s";grid-template-rows:auto 1fr}.person>article{grid-area:a}.kin{grid-area:k}.kin h3{margin:22px 0 4px}.kin h3:first-child{margin-top:0}.person>.side{grid-area:s;margin-top:-30px}
+.person{grid-template-areas:"a k" "a s";grid-template-rows:auto 1fr}.person>article{grid-area:a}.kin{grid-area:k}.kin h3{margin:22px 0 4px}.kin h3:first-child{margin-top:0}.person>.side{grid-area:s;margin-top:-8px}
 .qs.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}.papers{max-width:none!important;display:grid;gap:16px}
 @media(max-width:1000px){.person{grid-template-areas:"k" "a" "s"!important;gap:30px}.person>.side{margin-top:0}}
 @media(max-width:700px){.btn.wide{display:none}
@@ -496,3 +496,12 @@ details.ffar{margin-top:22px}details.ffar>div>details.fgen{background:var(--pape
 .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px;margin-top:22px}.scard{display:grid;gap:6px;align-content:start;padding:16px 18px 17px;border-radius:14px;background:var(--card);border:1.5px solid var(--rule)}.scard p{margin:0}.swho{font-weight:650;font-size:17.5px;text-decoration:none;color:var(--ink)}.swho:hover{text-decoration:underline}
 @media(max-width:700px){.abrow{grid-template-columns:minmax(0,1fr);gap:4px}.sgrid{grid-template-columns:minmax(0,1fr)}}
 .icicle rect.dup,.icicle text.dup{opacity:.42}.icicle .ikey i.dup,.ikey i.dup{opacity:.42}
+/* Paper and DNA marks */
+.vf{font-size:.82em;margin-left:.35em;white-space:nowrap;font-weight:400;font-style:normal}.vf.long{margin-left:0;font-size:inherit;font-weight:600}.vline{margin-top:8px}.phead .vline{font-size:16px;color:#fff}.vkey{display:inline-flex;flex-wrap:wrap;gap:4px 18px}small>.vf{margin:0 .35em 0 0}.sure .small .vf{margin-right:0}.sure>p.small{margin:8px 0 14px}
+/* Research chart: completed generations, years, and the line that joins two copies of one person */
+#tip{width:max-content;max-width:min(300px,calc(100vw - 16px))}#tip .tt{color:#ffd65c;margin-top:4px}#tip .tv{color:#fff}
+.icicle .gh{fill:var(--soft);font-size:13px}.icicle .gy{fill:var(--soft);font-size:14px;font-variant-numeric:tabular-nums}.icicle .gy.ok{fill:var(--ink);font-weight:700}.icicle .done{stroke:var(--ink);stroke-width:2;pointer-events:none}
+.icicle .ties{pointer-events:none}.icicle .ties path{fill:none;stroke:var(--ink);stroke-width:2.5;paint-order:stroke}.icicle .ties circle{fill:var(--sun);stroke:var(--ink);stroke-width:2}.icicle .ties .me{fill:var(--ink);stroke:var(--sun)}
+.gdone{margin-top:26px}.gdone .lede{max-width:70ch}.gdone details{margin-top:12px}.gtbl{max-width:900px}.gtbl td small{display:block;color:var(--soft)}.gbar{display:block;height:8px;border-radius:4px;background:color-mix(in oklab,var(--soft) 22%,var(--bg));overflow:hidden;margin-bottom:5px;max-width:240px}.gbar i{display:block;height:100%;border-radius:4px;background:var(--fjord)}.gtbl .ok td{font-weight:600}
+@media (max-width:620px){.icicle .gy{font-size:12px}.icicle .gh{font-size:12px}.gtbl th,.gtbl td{padding-right:10px}}
+.icicle rect.thin{fill:transparent;stroke:none}.icicle .thinl{stroke:var(--leadline);stroke-dasharray:5 2;pointer-events:none}.icicle .thinl.dup{opacity:.42}.gtbl td:nth-child(3){white-space:nowrap}
