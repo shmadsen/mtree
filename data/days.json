@@ -1226,5 +1226,7 @@
 [12,30,1891,"Born",114,{"p":"Vester Velling, Denmark"}],
 [12,31,1789,"Died",121,{"p":"Saarijärvi, Pudasjärvi","a":68}],
 [12,31,1797,"Born",260,{"p":"Store Stensgaard, Hundborg, Denmark","r":1241}],
-[12,31,1881,"Died",30,{"a":55}]
+[12,31,1881,"Died",30,{"a":55}],
+[6,11,1746,"Born",1481,{"p":"Oulu parish"}],
+[6,14,1746,"Baptized",1481,{"p":"Oulu parish"}]
 ]
