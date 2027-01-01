@@ -560,3 +560,11 @@ h2.stand{margin-top:34px}.ladder{margin-top:16px;max-width:1080px}.lrow{display:
 .lpick{display:flex;gap:6px;flex-wrap:wrap}.lpick a{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:18px;font-weight:700;text-decoration:none;--c:var(--ink);background:color-mix(in oklab,var(--c) 12%,var(--bg));color:var(--c)}
 .lpick a:hover{background:color-mix(in oklab,var(--c) 24%,var(--bg))}.lpick a[aria-current]{background:var(--c);color:var(--bg)}
 @media(max-width:700px){.bar1 .lpick{position:absolute;left:0;right:0;top:100%;padding:6px 10px;background:var(--bg);border-bottom:1px solid var(--rule);flex-wrap:nowrap;overflow-x:auto;gap:5px}.bar1 .lpick a{flex:none;min-height:34px;padding:0 12px;font-size:14.5px}}
+/* On this day */
+.otdhead{display:flex;flex-wrap:wrap;gap:20px 48px;align-items:flex-end;justify-content:space-between}.otdhead h1{font-size:clamp(44px,6vw,84px);line-height:1}.otdk{font-weight:700;color:var(--fjord);margin-bottom:6px}.otdhead .lede{margin-top:12px;max-width:52ch}
+.otdnav{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.otdpick{display:flex;gap:8px}.otdpick select{min-height:44px}
+.otd h2{font-size:clamp(24px,2.4vw,34px)}.otdlist{display:grid;margin-top:14px;max-width:900px}.otdlist>li{display:grid;grid-template-columns:86px minmax(0,1fr);gap:18px;padding:18px 0;border-top:1px solid var(--rule);align-items:start}.otdlist>li:first-child{border-top:0}
+.otdy{font:400 30px/1.1 var(--disp);color:var(--fjord)}.otdl{font-size:19px;line-height:1.45;max-width:66ch}.otdl a{font-weight:600}.otdlist .small{margin-top:5px}
+.otdq{display:grid;gap:4px;margin-top:10px;padding:12px 16px;border-left:4px solid var(--sun);background:var(--card);border-radius:0 12px 12px 0;text-decoration:none;color:var(--ink);max-width:66ch}.otdq small{color:var(--soft)}
+.otdw{max-width:66ch;color:var(--ink)}.otdgo{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px;font-weight:600}
+@media(max-width:700px){.otdlist>li{grid-template-columns:minmax(0,1fr);gap:4px;padding:16px 0}.otdy{font-size:24px}.otdl{font-size:17.5px}.otdnav{width:100%}.otdnav .btn{flex:1;justify-content:center;padding:0 10px}.otdpick{flex-basis:100%}.otdpick select{flex:1}}

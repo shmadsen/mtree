@@ -10,7 +10,7 @@ function h(tag,props,...kids){
  e.append(...kids.flat(3).filter(k=>k!=null&&k!==false&&k!==''));return e
 }
 // A copy opened straight from a folder can't fetch files, so open.html carries the data in data.js.
-const PACK=new Set(['health','notables','lines','world','open','years','clans','about','find','tales','tour','learn']),cache={},load=n=>cache[n]??=window.DATA?.[n]?Promise.resolve(window.DATA[n]):PACK.has(n)?load('pack').then(p=>p[n]):fetch('data/'+n+'.json?v=icons29b').then(r=>{if(!r.ok)throw Error('Could not load '+n);return r.json()}).catch(e=>{delete cache[n];throw e})
+const PACK=new Set(['health','notables','lines','world','open','years','clans','about','find','tales','tour','learn']),cache={},load=n=>cache[n]??=window.DATA?.[n]?Promise.resolve(window.DATA[n]):PACK.has(n)?load('pack').then(p=>p[n]):fetch('data/'+n+'.json?v=icons30b').then(r=>{if(!r.ok)throw Error('Could not load '+n);return r.json()}).catch(e=>{delete cache[n];throw e})
 // Replace an element's children, leaving out anything empty or false.
 const setKids=(el,...kids)=>(el.replaceChildren(...kids.flat(3).filter(k=>k!=null&&k!==false&&k!=='')),el)
 let P=[],down=[]
@@ -305,6 +305,25 @@ const WORDS=[
  ['banns','banns','','The announcement of a coming wedding, read out in church three Sundays in a row.','k'],['provost','provost','','A priest in charge of several parishes.','k'],
  ['rigsdaler|riksdaler','','','The main coin of Denmark, Norway and Sweden. “Daler” is the same word as “dollar”.','k'],['slettedaler','','','An older Danish unit of money, worth less than a rigsdaler.','k'],['skilling','','','A small coin, a fraction of a daler. It is the same word as “shilling”.','k'],
  ['hartkorn','','','“Hard grain”. A measure of how much a farm could yield, used to set its tax. More hartkorn meant a bigger farm.','k'],['mantal','','','The tax size of a farm in Sweden and Finland. One mantal was a full farm, and many families held a half or a quarter.','k'],['lispund','','','An old weight of about 8 kilograms, or 18 pounds. In Norway it also measured the rent of a farm.','k'],
+ // English words for old things, explained on a tap. Scott, 1 Jan 2027: "explain in plain concsise english - dont assume we know the terminology from the past".
+ ['betrothal|betrothals|betrothed','','','A formal promise to marry, made before the pastor and witnesses some weeks before the wedding.','k'],
+ ['probate|probates','','','The official list of what a dead person owned and owed, made so that it could be shared among the heirs.','k'],
+ ['communion book|communion books|household book|household books','','','The pastor’s list of every household in a Finnish or Swedish parish, farm by farm. He noted births, deaths, moves, reading and who came to communion.','k'],
+ ['poll tax|poll roll|poll rolls','','','A tax of the same sum on every adult. The rolls name each household that paid.','k'],
+ ['land register|land registers','','','The Crown’s list of farms and what each one owed in tax.','k'],
+ ['tithe list|tithe lists','','','A tithe was a tenth of the harvest, owed to the church and the Crown. The lists name the farmers who paid.','k'],
+ ['muster roll|muster rolls','','','The army’s list of its soldiers, company by company, made when the men were counted.','k'],
+ ['reserve soldier','','','A man signed up to take a soldier’s place if the soldier died or was discharged.','k'],
+ ['emergency baptism|home baptism','','','A baptism at home by the midwife or a neighbor, because the baby was weak. The pastor confirmed it in church later.','k'],
+ ['lodger|lodgers','','','Someone without land who lived in another family’s house and worked by the day.','k'],
+ ['almsman|almswoman','','','A poor person kept by the parish.','k'],
+ ['lay judge|lay judges','','','A trusted farmer who sat with the judge in the local court.','k'],
+ ['godparents|godparent','','','The adults who stood by a child at baptism and promised to see to its upbringing. They were usually relatives and neighbors.','k'],
+ ['epitaph','','','The words on a memorial in a church or on a gravestone.','k'],
+ ['commandant','','','The officer in charge of a fortress.','k'],
+ ['farmhand|farmhands','','','A hired worker who lived on the farm, usually taken on for a year at a time.','k'],
+ ['tenant farmer|tenant farmers','','','A farmer who leased his farm, often for life, and did not own it.','k'],
+ ['militia','','','Part-time soldiers chosen from the farms of a district. They trained a few days a year and were called up in war.','k'],
  ['Forest Finns|Forest Finn','','','Finns who settled the forests between Sweden and Norway from about 1600. They burned the woods and sowed rye in the ashes.','k']]
 {const by=new Map;for(const [f,e,l,m,k] of WORDS)for(const w of f.split('|'))by.set(w.toLowerCase(),{w,e:e||w,l,m,k:k||''})
 const up=s=>s[0].toUpperCase()+s.slice(1),any='(?:'+[...by.keys()].sort((a,b)=>b.length-a.length).join('|')+')',L='A-Za-zÆØÅæøåÄÖäöÉéÜü',re=new RegExp(`(?<![${L}])${any}(?![${L}])`,'gi')
@@ -1017,7 +1036,7 @@ const FAMQ2=[['soldiers','Did any of them serve as soldiers?','Lists the ancesto
     limits('A couple here is the father and mother of an ancestor, whether or not either had another marriage. Both death dates have to be exact.',f.month&&`${cap(NUMW[f.month]||String(f.month))} couple${f.month>1?'s have':' has'} dates exactly one month apart. That can be a copying slip, so ${f.month>1?'they are':'it is'} not listed until the burial book is checked.`)]}},
   soldiers:({soldiers:f})=>{const n=f.rows.length,a=f.rows[0],z=f.rows[n-1];return {head:n?`At least ${n} ancestor${n>1?'s':''} served as soldiers`:'None named so far',lede:n>1?`The earliest on record is ${P[a.i].n} (${dates(P[a.i])}) and the latest is ${P[z.i].n} (${dates(P[z.i])}).`:n?'One page in this family names military service.':'No page in this family names an army, a navy or a regiment as a line of work.',
    body:[n?more(f.rows.map(r=>[plink(r.i,'',P[r.i].b||undefined),h('p.small.under',r.w)]),12):'',
-    h('div.why',h('h3','Why so many were soldiers for a time'),h('p','In Sweden and Finland a group of farms kept one soldier between them and gave him a croft to live on. He drilled a few weeks a year and farmed the rest. In Denmark the estates chose young men from their tenant farms for the militia, and in Norway the farms did the same by district.')),
+    h('div.why',h('h3','Why so many were soldiers for a time'),h('p','In Sweden and Finland a group of farms kept one soldier between them and gave him a small house and plot to live on. He drilled a few weeks a year and farmed the rest. In Denmark the estates chose young men from their tenant farms for the militia, and in Norway the farms did the same by district.')),
     limits('Counted from the line of work written on each ancestor’s page. Men who are only matched to a name in a muster roll are not counted yet, so the true number is higher.','Where the line from you to the soldier is not fully proven, he is marked Probable here.')]}},
   women:({women:f},T)=>({head:`The records name the work of ${f.named} of ${f.fem} women`,lede:`For the men it is ${f.menWork} of ${f.men}. Pastors and census takers wrote down the husband’s work and listed the wife under him, so most of what the women did was never recorded.`,
    body:[f.groups.filter(g=>g.ids.length).map(g=>[h('h3',{style:'margin-top:28px'},`${g.t} (${g.ids.length})`),more(g.ids.sort((a,b)=>(P[b.i].y||0)-(P[a.i].y||0)).map(r=>plink(r.i,r.w.length>90?r.w.slice(0,r.w.lastIndexOf(' ',86))+'…':r.w)),6)]),
@@ -1653,7 +1672,7 @@ async function today(){
   box.replaceChildren(h('div.leafhead',h('p.leafday',h('span',FULL[d.getMonth()]),h('b',d.getDate())),h('div.row',h('button.btn.glass',{type:'button','aria-label':'The day before',onclick:()=>step(-1)},'‹'),!near&&h('button.btn.glass',{type:'button',onclick:()=>{off=0;draw(1)}},'Today'),h('button.btn.glass',{type:'button','aria-label':'The day after',onclick:()=>step(1)},'›'))),
    h('div.leafbody',h('p.leafago',near?`${ago} years ago today`:`${ago} years ago, ${x[2]}`),h('h2',dayLine(x)),h('p.leafkin',[near&&`The year was ${x[2]}.`,P[x[4]].b>0?`Probably Scott’s ${kin(P[x[4]]).toLowerCase()}.`:`Scott’s ${kin(P[x[4]]).toLowerCase()}.`].filter(Boolean).join(' ')),
     r&&h('a.leafq',{href:'#record-'+r.i+'-'+x[4]},h('span',r.x),h('small','From the '+r.k.toLowerCase()+' record, in English')),
-    h('div.row',has.has(x[4])?h('a.btn.sun',{href:'#story-'+x[4]},'Read the life story'):h('a.btn.sun',{href:'#person-'+x[4]},'See the profile'),h('a.btn.glass',{href:'#tree-'+x[4]},'In the tree'))),
+    h('div.row',has.has(x[4])?h('a.btn.sun',{href:'#story-'+x[4]},'Read the life story'):h('a.btn.sun',{href:'#person-'+x[4]},'See the profile'),h('a.btn.glass',{href:'#tree-'+x[4]},'In the tree'),h('a.btn.glass',{href:'#today-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')},'The whole day'))),
    rest.length?h('ul.leafmore',{'aria-label':'Also on this day'},rest.map(q=>h('li',h('b',q[2]),h('span',dayLine(q)))),a.length>4&&h('li',h('b'),h('span.soft2',`And ${a.length-4} more.`))):'')}
  draw();return box}
 const newsDay=d=>new Date(d+'T12:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'})
@@ -1804,6 +1823,73 @@ function recordShows(L){const root=VIEW.root,A=[...VIEW.A].filter(i=>i!==364&&P[
  if(VIEW.lines.length>1){const R=VIEW.lines.map(l=>{const a=live.filter(x=>!x.c&&LG[l].has(x.i)&&LG[l].get(x.i)[1]<2).map(x=>x.e-x.b).sort((x,y)=>x-y);return {l,n:a.length,mid:a.length?a[Math.floor(a.length/2)]:0,old:a.filter(v=>v>=80).length}}).filter(r=>r.n>=20).sort((x,y)=>y.mid-x.mid)
   if(R.length>1&&R[0].mid>R.at(-1).mid)out.push(h('div.shcard',h('h3',`${PAIR(R.filter(r=>r.mid===R[0].mid).map(r=>LINE[r.l]))} ancestors lived the longest`),h('div.agebars',R.map(r=>h('div',{style:`--f:var(--f${r.l})`},h('span',LINE[r.l]),h('i',{style:`width:${(r.mid/95*100).toFixed(1)}%`}),h('b',String(r.mid)),h('small',`${Math.round(r.old/r.n*100)}% passed 80`)))),h('p.soft.small',`The age half of them reached, from ${R.reduce((x,r)=>x+r.n,0).toLocaleString('en-US')} ancestors with an exact birth and death year. All of them lived long enough to have children, so these ages are higher than for everyone born then.`),h('p.row',h('a.btn',{href:'#learn-lives'},'How long did they live?'))))}
  return out.length?h('section.band.shows',h('div.split2',h('h2','What the record shows'),h('a.btn',{href:'#learn'},'More family facts')),h('div.shgrid',out)):null}
+
+;
+// today.js
+// On this day: one page for any date of the year. Scott, 1 Jan 2027: "add an 'on this day' that shows relevant info across the
+// application and worldwide events". Three parts: what happened in the family (read live from every person's page), the dated
+// documents in the records, and world events of that date from Wikipedia's public list, each tied to an ancestor who was alive.
+{const MO3='JanFebMarAprMayJunJulAugSepOctNovDec',DOUBT=/probable|candidate|alternat|disput|conflict|another book|\bor \d|book gives|books? give|under review|\?/i
+ const pad=n=>String(n).padStart(2,'0'),key=(m,d)=>pad(m)+'-'+pad(d),CAP=/^[A-ZÅÄÖØÆÉ]/
+ // A date that opens the line: "18 Sep 1798, Pudasjärvi" or "1775-06-09 · Hillerslev". Gives [year, month, day, the rest].
+ const open=s=>{s=String(s||'');let m=/^(\d{1,2})(?:st|nd|rd|th)? ([A-Z][a-z]{2})[a-z]*\.? (\d{4})(?!\d)(.*)$/s.exec(s);if(m){const k=MO3.indexOf(m[2]);return k<0||k%3||+m[1]<1||+m[1]>BDAYS[k/3]?null:[+m[3],k/3+1,+m[1],m[4]]}m=/^(\d{4})-(\d\d)-(\d\d)(?!\d)(.*)$/s.exec(s);return m&&+m[2]>0&&+m[2]<13&&+m[3]>0&&+m[3]<=BDAYS[m[2]-1]?[+m[1],+m[2],+m[3],m[4]]:null}
+ const place=t=>{const a=String(t||'').replace(/^[\s,·]+/,'').split(/\s*[·(;]/)[0].split(', '),out=[];for(const x of a){if(out.length>1||!CAP.test(x)||/\d/.test(x)||x.length>28)break;out.push(x.trim())}return out.join(', ').replace(/^At home,? ?/i,'')}
+ const ageAt=(b,d)=>d[0]-b[0]-(d[1]<b[1]||d[1]===b[1]&&d[2]<b[2]?1:0)
+ const FULLDATE=/(\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December) (\d{4})/g
+ let idx=null
+ const build=()=>idx??=Promise.all([Promise.all([...Array(Math.ceil(P.length/200)).keys()].map(n=>load('d'+n).catch(()=>[]))),load('records').catch(()=>[])]).then(([F,R])=>{
+  const on=new Map,recs=new Map,put=(map,m,d,x)=>{const k=key(m,d);map.has(k)?map.get(k).push(x):map.set(k,[x])},now=new Date().getFullYear()
+  for(const f of F)for(const d of f){const p=P[d.i];if(!p||p.x||p.m!=null)continue;const life=open(d.born)
+   // Nobody who may still be living: born in the last 110 years with no death on record.
+   if(p.e==null&&(life?life[0]:p.y||0)>now-110)continue
+   const add=(k,s,extra)=>{const o=open(s);if(!o||DOUBT.test(o[3]||''))return;put(on,o[1],o[2],{k,i:d.i,y:o[0],at:place(o[3]),...extra})}
+   const dd=open(d.died),mm=/married (\d{1,2} [A-Z][a-z]+ \d{4})/.exec(d.marriageRecord||'')
+   add('Born',d.born);add('Baptized',d.baptized);add('Died',d.died,dd&&life&&!DOUBT.test(life[3])&&dd[0]>life[0]?{age:ageAt(life,dd)}:dd&&life&&dd[0]===life[0]?{age:0}:null)
+   add('Buried',/^Buried /i.test(d.died||'')?d.died.replace(/^Buried /i,''):d.buried);add('Married',mm?mm[1]:d.marriageRecord)
+   for(const e of d.events||[]){const o=open(e.d);if(o)put(on,o[1],o[2],{k:'Event',i:d.i,y:o[0],t:e.t,b:(e.f||[]).map(x=>String(x[1])).sort((a,b)=>b.length-a.length)[0]||''})}}
+  for(const r of R){const m=[...String(r.t).matchAll(FULLDATE)].pop();if(m)put(recs,FULL.indexOf(m[2])+1,+m[1],{r,y:+m[3]})}
+  return {on,recs}}).catch(e=>{idx=null;throw e})
+ // World events of a date, from Wikipedia's "On this day" list. Read by the visitor's own browser; nothing about the family is sent.
+ const wcache=new Map,WIKI=['https://en.wikipedia.org/api/rest_v1/feed/onthisday/events/','https://api.wikimedia.org/feed/v1/wikipedia/en/onthisday/events/']
+ const world=(m,d)=>{const k=key(m,d);if(!wcache.has(k))wcache.set(k,(async()=>{for(const u of WIKI){try{const r=await fetch(u+pad(m)+'/'+pad(d),{headers:{accept:'application/json'}});if(!r.ok)continue;const j=await r.json(),a=j.events||j.selected||[];if(a.length)return a.filter(e=>e&&typeof e.text==='string'&&Number.isFinite(+e.year)).map(e=>({y:+e.year,t:e.text,u:(e.pages||[]).map(p=>p?.content_urls?.desktop?.page).find(x=>/^https:\/\/en\.wikipedia\.org\/wiki\//.test(x||''))}))}catch{}}wcache.delete(k);return null})());return wcache.get(k)}
+ const NEAR=/Norw|Denmark|Danish|Swed|Finland|Finnish|Copenhagen|Oslo|Christiania|Bergen|Helsinki|Stockholm|Scandinav|Minnesota|Dakota|Kalmar|Baltic|Russia|United States|American|U\.S\./
+ const HOME=['D','N','F','F']
+ routes.today=async at=>{
+  const now=new Date,m0=/^(\d\d)-(\d\d)$/.exec(at||''),st=m0&&+m0[1]>0&&+m0[1]<13&&+m0[2]>0&&+m0[2]<=BDAYS[m0[1]-1]?{m:+m0[1],d:+m0[2]}:{m:now.getMonth()+1,d:now.getDate()}
+  const [{on,recs},W,T]=await Promise.all([build(),load('world').catch(()=>({events:[]})),load('told').catch(()=>[])]),told=new Set(T.map(x=>x.i)),year=now.getFullYear(),box=h('div'),isToday=()=>st.m===now.getMonth()+1&&st.d===now.getDate()
+  // The closest ancestor who was alive in a year, with the age.
+  const lives=[...VIEW.A].filter(i=>P[i].g>0&&P[i].b<2&&!P[i].x).map(i=>({i,g:P[i].g,l:lifeOf(P[i])})).filter(x=>x.l&&!x.l.c).sort((a,b)=>a.g-b.g),alive=y=>lives.find(x=>x.l.b<=y&&x.l.e>=y)
+  const first=Math.min(...lives.map(x=>x.l.b),1600)
+  const whose=p=>p.g==null||p.o!=null?'Wider family':p.b>1?`Possibly Scott’s ${kin(p).toLowerCase()}, not proven yet`:`${p.b?'Probably ':''}Scott’s ${kin(p).toLowerCase()}`
+  const name=i=>h('a',{href:'#person-'+i},P[i].n),ago=y=>year-y===1?'1 year ago':`${year-y} years ago`
+  const same=(y,l)=>W.events.filter(e=>e.y===y&&(e.r==='W'||e.r.includes(HOME[l]||'-'))).sort((a,b)=>b.k-a.k)[0]
+  const line=x=>x.k==='Married'?[name(x.i),x.w!=null?[' married ',name(x.w)]:' was married',x.at?' in '+x.at:'','.']:x.k==='Event'?[h('b',x.t+'. '),x.b.length>230?x.b.slice(0,x.b.lastIndexOf(' ',224))+'…':x.b,' ',h('span.soft',['(',name(x.i),')'])]
+   :[name(x.i),{Born:x.both?' was born and baptized the same day':' was born',Baptized:' was baptized',Buried:' was buried',Died:' died'}[x.k],x.at?' in '+x.at:'',x.age!=null?x.age<1?', less than a year old':', aged '+x.age:'','.']
+  const go=(m,d)=>{st.m=m;st.d=d;history.replaceState(null,'',location.pathname+location.search+'#today-'+key(m,d));draw()},step=n=>{const t=new Date(2024,st.m-1,st.d+n);go(t.getMonth()+1,t.getDate())}
+  const has=(m,d)=>(on.get(key(m,d))||[]).some(x=>inV(x.i)),seek=n=>{for(let k=1;k<367;k++){const t=new Date(2024,st.m-1,st.d+n*k);if(has(t.getMonth()+1,t.getDate()))return t}return null}
+  function draw(){const k=key(st.m,st.d),all=(on.get(k)||[]).filter(x=>inV(x.i)).map(x=>({...x})).sort((a,b)=>a.y-b.y||(P[a.i].g??99)-(P[b.i].g??99))
+   // A husband and wife both carry the wedding, and a child born and baptized the same day carries two lines: say each once.
+   const fam=[];for(const x of all){const twin=fam.find(q=>q.y===x.y&&(x.k==='Married'&&q.k==='Married'&&q.w==null&&q.i!==x.i||q.i===x.i&&q.k==='Born'&&x.k==='Baptized'));if(twin){x.k==='Married'?twin.w=x.i:twin.both=1}else fam.push(x)}
+   // A note copied from the same church entry repeats the line above it in the clerk's own words, so it is left out.
+   for(let n=fam.length-1;n>=0;n--){const x=fam[n];if(x.k==='Event'&&fam.some(q=>q!==x&&q.i===x.i&&q.y===x.y&&q.k!=='Event'))fam.splice(n,1)}
+   const used=new Set,rs=(recs.get(k)||[]).filter(x=>(x.r.ids||[]).some(inV)),recOf=x=>{const q=rs.find(q=>q.y===x.y&&x.k!=='Event'&&(q.r.ids||[]).includes(x.i)&&q.r.x);if(q)used.add(q.r.i);return q?.r}
+   const items=fam.map(x=>{const p=P[x.i],r=recOf(x),w=same(x.y,p.l);return h('li',h('b.otdy',String(x.y)),h('div',h('p.otdl',line(x)),h('p.small.soft',[whose(p),ago(x.y)].join(' · ')),r&&h('a.otdq',{href:'#record-'+r.i+'-'+x.i},h('span',r.x.length>260?r.x.slice(0,r.x.lastIndexOf(' ',250))+'…':r.x),h('small','What the record says, in English')),
+     w&&h('p.small.otdw',h('b',`Also in ${x.y}: `),w.t+'. ',w.b),h('p.otdgo',told.has(x.i)&&h('a',{href:'#story-'+x.i},'Life story'),h('a',{href:'#tree-'+x.i},'In the tree'))))})
+   const rest=rs.filter(x=>!used.has(x.r.i)).sort((a,b)=>a.y-b.y),docs=rest.map(({r,y})=>{const ids=(r.ids||[]).filter(i=>P[i]&&inV(i)&&!P[i].x),t=r.x||r.t;return h('li',h('b.otdy',String(y)),h('div',h('p.otdl',t.length>280?t.slice(0,t.lastIndexOf(' ',270))+'…':t),h('p.small.soft',r.k,ids.length?[' · ',ids.slice(0,3).map((i,n)=>[n?', ':'',name(i)])]:''),ids.length?h('p.otdgo',h('a',{href:'#record-'+r.i+'-'+ids[0]},'Open the record')):''))})
+   const wbox=h('div',h('p.soft','Looking up the world’s events for this day…')),before=seek(-1),after=seek(1),dn=d=>FULL[d.getMonth()]+' '+d.getDate()
+   box.replaceChildren(h('section.band.otdhead',h('div',h('p.otdk',isToday()?'On this day':'On this day of the year'),h('h1',FULL[st.m-1]+' '+st.d),h('p.lede',fam.length?`${fam.length} ${fam.length===1?'thing':'things'} in the family record happened on this date${rest.length?`, and ${rest.length} more ${rest.length===1?'document is':'documents are'} dated to it`:''}.`:'Nothing in the family record falls on this date.')),
+     h('div.otdnav',h('button.btn',{type:'button','aria-label':'The day before',onclick:()=>step(-1)},'‹ Day before'),!isToday()&&h('button.btn.solid',{type:'button',onclick:()=>go(now.getMonth()+1,now.getDate())},'Today'),h('button.btn',{type:'button','aria-label':'The day after',onclick:()=>step(1)},'Day after ›'),
+      h('span.otdpick',h('select',{'aria-label':'Month',onchange:e=>go(+e.target.value,Math.min(st.d,BDAYS[e.target.value-1]))},FULL.map((t,n)=>h('option',{value:n+1,selected:n+1===st.m},t))),h('select',{'aria-label':'Day',onchange:e=>go(st.m,+e.target.value)},Array.from({length:BDAYS[st.m-1]},(_,n)=>h('option',{value:n+1,selected:n+1===st.d},String(n+1))))))),
+    h('section.band.otd',h('h2','In the family'),items.length?h('ul.otdlist',items):h('p.soft',{style:'margin-top:10px'},'No birth, baptism, wedding, death or burial in the record has this date. ',before&&h('button.btn',{type:'button',onclick:()=>go(before.getMonth()+1,before.getDate())},'‹ '+dn(before)),' ',after&&h('button.btn',{type:'button',onclick:()=>go(after.getMonth()+1,after.getDate())},dn(after)+' ›')),
+     h('p.small.soft',{style:'margin-top:16px;max-width:72ch'},'Only exact dates are used, and nobody is listed who may still be living. ',h('a',{href:'#birthdays-'+st.m+'-'+st.d},'See who shares this birthday'),'.')),
+    docs.length?h('section.band.wash.otd',h('h2','In the records'),h('p.soft',{style:'margin-top:6px;max-width:72ch'},'Documents written or dated on this day: court sittings, probates, church entries for the wider family.'),h('ul.otdlist',docs)):'',
+    h('section.band.otd'+(docs.length?'':'.wash'),h('h2','Around the world'),wbox))
+   world(st.m,st.d).then(a=>{if(k!==key(st.m,st.d))return;if(!a){wbox.replaceChildren(h('p.soft','The world’s events could not be loaded just now. They come from Wikipedia and need a connection.'));return}
+    const pick=a.filter(e=>e.y>=first&&e.y<=year).map(e=>({...e,who:alive(e.y),near:NEAR.test(e.t)})).sort((p,q)=>(q.near-p.near)||(!!q.who-!!p.who)||q.y-p.y).slice(0,9).sort((p,q)=>p.y-q.y)
+    wbox.replaceChildren(pick.length?h('ul.otdlist',pick.map(e=>h('li',h('b.otdy',String(e.y)),h('div',h('p.otdl',e.t.replace(/\.?$/,'.')),e.who&&h('p.small.otdw',name(e.who.i),`, Scott’s ${kin(P[e.who.i]).toLowerCase()}, was ${e.y-e.who.l.b<1?'a baby':e.y-e.who.l.b+(e.y-e.who.l.b===1?' year old':' years old')} that year.`),e.u&&h('p.otdgo',h('a',{href:e.u,target:'_blank',rel:'noopener'},'Read more on Wikipedia')))))):h('p.soft','Wikipedia lists nothing for this date in the years the family record covers.'),
+     h('p.small.soft',{style:'margin-top:14px;max-width:72ch'},`Events from ${first} on, chosen from `,h('a',{href:`https://en.wikipedia.org/wiki/${FULL[st.m-1]}_${st.d}`,target:'_blank',rel:'noopener'},`Wikipedia’s list for ${FULL[st.m-1]} ${st.d}`),'. Events in the Nordic countries and the United States come first. The ages use ancestors whose birth and death years are both known.'))})}
+  draw();return {view:box}}
+}
 
 ;
 // pages.js
@@ -2030,7 +2116,7 @@ routes.more=async()=>{
  return {view:h('section.band.morep',h('h1','More'),h('div.mgroups',
   part('Read',[['told','Life stories',`${T.length} ancestors, each life from birth to death`],['stories','Picture stories',`${D.tales.length} true stories to tap through`],N.length>0&&['notables','Notable people',N.length===1?'One well-known relative':`${N.length} well-known ancestors and cousins`]].filter(Boolean)),
   part('Look',[['album','Photos',(n=>`${n} ${n===1?'picture':'pictures'} of people, farms, churches and coats of arms`)(M.filter(m=>!scan(m)).length)],['timeline','Timeline','Every dated event in order'],['tour','Places they lived',`${V.stops.length} places, with their history`]]),
-  part('Learn',[['learn','Family facts','Names, work, long lives, hard years and why they came to America'],['learn-facts','Worth knowing',`${FA.length} short ${FA.length===1?'fact':'facts'}, fun and sad`],['age','At your age','What your ancestors were doing at any age'],['year','Any year','Who was alive in a year you choose, and where'],['birthdays','Birthdays','Who in the family was born on any day you pick'],['new','What’s new','Recent finds, newest first']]),
+  part('Learn',[['learn','Family facts','Names, work, long lives, hard years and why they came to America'],['learn-facts','Worth knowing',`${FA.length} short ${FA.length===1?'fact':'facts'}, fun and sad`],['age','At your age','What your ancestors were doing at any age'],['year','Any year','Who was alive in a year you choose, and where'],['today','On this day','What happened in the family and in the world on any date'],['birthdays','Birthdays','Who in the family was born on any day you pick'],['new','What’s new','Recent finds, newest first']]),
   part('How we know',[['research','Research','How sure each link is and what is still open'],['records','Old records','Church books, censuses and court pages in plain English']])))}}
 {const st={g:-1,l:-1,s:0,n:40}
 routes.progress=async()=>{
