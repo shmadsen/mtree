@@ -10,7 +10,7 @@ function h(tag,props,...kids){
  e.append(...kids.flat(3).filter(k=>k!=null&&k!==false&&k!==''));return e
 }
 // A copy opened straight from a folder can't fetch files, so open.html carries the data in data.js.
-const PACK=new Set(['health','notables','lines','world','open','years','clans','about','find','tales','tour','learn']),cache={},load=n=>cache[n]??=window.DATA?.[n]?Promise.resolve(window.DATA[n]):PACK.has(n)?load('pack').then(p=>p[n]):fetch('data/'+n+'.json?v=sweeps20a').then(r=>{if(!r.ok)throw Error('Could not load '+n);return r.json()}).catch(e=>{delete cache[n];throw e})
+const PACK=new Set(['health','notables','lines','world','open','years','clans','about','find','tales','tour','learn']),cache={},load=n=>cache[n]??=window.DATA?.[n]?Promise.resolve(window.DATA[n]):PACK.has(n)?load('pack').then(p=>p[n]):fetch('data/'+n+'.json?v=sweeps21a').then(r=>{if(!r.ok)throw Error('Could not load '+n);return r.json()}).catch(e=>{delete cache[n];throw e})
 // Replace an element's children, leaving out anything empty or false.
 const setKids=(el,...kids)=>(el.replaceChildren(...kids.flat(3).filter(k=>k!=null&&k!==false&&k!=='')),el)
 let P=[],down=[]
@@ -690,6 +690,15 @@ function lineage(root,unsettled){const at=new Map([[root,{i:root,d:0,kids:[],r:0
  // Unsettled parents come second, so they never take a place that a settled line reaches.
  if(unsettled){q=[...at.values()];for(const n of q)put(n,n.ok?leadsOf(P[n.i]):[...settled(P[n.i]),...leadsOf(P[n.i])])}
  return at}
+// Draw repeated pedigree-collapse branches to full depth. Only a per-path cycle guard stops a walk.
+function lineageFull(root,unsettled){const seen=new Set,path=new Set
+ const walk=(i,d,r,ok,from)=>{if(path.has(i))return null
+  const dup=!!(from&&from.dup)||seen.has(i);if(!seen.has(i))seen.add(i)
+  const n={i,d,kids:[],r,ok,from,dup};path.add(i)
+  const add=list=>{for(const [a,g] of list){const c=walk(a,d+1,g,ok&&g<2,n);if(c)n.kids.push(c)}}
+  add(settled(P[i]));if(unsettled)add(leadsOf(P[i]))
+  path.delete(i);return n}
+ return walk(root,0,0,true)}
 const st={by:'gen',root:364,l:-1,k:'end',s:'deep',n:40}
 routes.depth=async id=>{
  // GOAL_Y is about when generation 23 lived, at the pace of this tree (learn.mjs).
@@ -698,12 +707,12 @@ routes.depth=async id=>{
  const whole=[...lineage(364).values()].filter(n=>n.d),ends=whole.map(n=>P[n.i]).filter(lineEnd),one=whole.map(n=>P[n.i]).filter(p=>p.g>1&&settled(p).length===1),deep=Math.max(...whole.map(n=>P[n.i].g??n.d)),reach=Math.max(...[...lineage(364,true).values()].map(n=>n.d)),old=whole.map(n=>P[n.i]).filter(p=>p.y).sort((a,b)=>a.y-b.y)[0]
  const chart=h('div.icicle'),crumb=h('div.row'),list=h('div'),table=h('div'),branch=lineage(st.root),inBranch=p=>branch.has(p.i)
  function draw(){
-  const W=Math.max(chart.clientWidth,320),phone=W<620,L=phone?34:58,H=phone?460:570,T=8,at=lineage(st.root,true),base=P[st.root].g||0,all=[...at.values()],yr=st.by==='year'
+  const W=Math.max(chart.clientWidth,320),phone=W<620,L=phone?34:58,H=phone?460:570,T=8,uniq=lineage(st.root,true),root=lineageFull(st.root,true),base=P[st.root].g||0,all=[],walk=n=>{all.push(n);for(const k of n.kids)walk(k)};walk(root);const yr=st.by==='year'
   const last=yr?0:Math.max(GOAL_G,...all.map(n=>n.d+base))
   // Width follows the number of line ends behind each person; unsettled branches get less.
   const size=n=>n.w??=n.kids.length?Math.max(n.ok?1:.45,n.kids.reduce((s,k)=>s+size(k),0)):n.ok?1:.45
   const y0=yr?Math.max(...all.map(n=>P[n.i].y||0))+4:0,py=v=>T+(yr?(y0-v)/(y0-GOAL_Y+12)*(H-T):(v-base)/(last-base+1)*(H-T))
-  const root=at.get(st.root),svg=document.createElementNS(ns,'svg');svg.setAttribute('width',W);svg.setAttribute('height',H+4);svg.setAttribute('role','img');svg.setAttribute('aria-label',`Chart of ${at.size-1} ancestors. Each column runs back to where that line ends. The list below has the same information.`)
+  const svg=document.createElementNS(ns,'svg');svg.setAttribute('width',W);svg.setAttribute('height',H+4);svg.setAttribute('role','img');svg.setAttribute('aria-label',`Chart of ${uniq.size-1} ancestors. Each column runs back to where that line ends. The list below has the same information.`)
   const put=(t,a,s)=>{const e=document.createElementNS(ns,t);for(const k in a)e.setAttribute(k,a[k]);if(s!=null)e.textContent=s;svg.append(e);return e}
   const marks=yr?[1900,1800,1700,1600,1500,1400,1300].filter(v=>v<y0&&v>GOAL_Y+25):[...Array(last-base+1).keys()].map(n=>n+base).filter(g=>g&&(g%2===0||g-base<1)&&g!==GOAL_G)
   for(const v of marks){const y=yr?py(v):(py(v)+py(v+1))/2;put('text',{x:L-9,y:y+5,class:'ax'},v);if(yr)put('path',{d:`M${L} ${y}H${W}`,class:'gl'})}
@@ -712,12 +721,12 @@ routes.depth=async id=>{
    let at=x;const sum=n.kids.reduce((s,k)=>s+size(k),0);for(const k of n.kids){const kw=w*size(k)/Math.max(sum,size(n));lay(k,at,kw);at+=kw}}
   lay(root,L,W-L)
   for(const n of all){const p=P[n.i],gap=n.w0>5?1:n.w0>2.4?.5:0,hh=n.bot-n.top-(n.bot-n.top>8?1:0),fam=st.root===364&&n.d<2?4:p.l>=0&&p.l<4?p.l:4,end=n.ok&&lineEnd(p)
-   const e=put('rect',{x:n.x.toFixed(2),y:n.top.toFixed(2),width:Math.max(.6,n.w0-gap).toFixed(2),height:Math.max(1,hh).toFixed(2),class:n.ok?'':'un','data-p':n.i});e.style.setProperty('--c',!n.d&&st.root===364?'var(--fjord)':`var(--f${fam})`);if(n.ok)e.style.fillOpacity=n.d%2?1:.84
-   if(end)put('rect',{x:n.x.toFixed(2),y:(n.bot-4).toFixed(2),width:Math.max(.6,n.w0-gap).toFixed(2),height:4,class:'cap'+(lineLead(p)?' go':'')})
-   if(n.w0>42&&hh>15&&n.ok){const cap=Math.floor((n.w0-8)/7),w=p.n.split(' '),t=p.n.length<=cap?p.n:w[0].length<=cap?w[0]:'';if(t)put('text',{x:n.x+(n.w0-gap)/2,y:n.top+Math.min(hh/2,22)+5,class:'nm'},t)}}
+   const e=put('rect',{x:n.x.toFixed(2),y:n.top.toFixed(2),width:Math.max(.6,n.w0-gap).toFixed(2),height:Math.max(1,hh).toFixed(2),class:[n.ok?'':'un',n.dup?'dup':''].filter(Boolean).join(' '),'data-p':n.i});e._ln=n;e.style.setProperty('--c',!n.d&&st.root===364?'var(--fjord)':`var(--f${fam})`);if(n.ok)e.style.fillOpacity=n.d%2?1:.84
+   if(end)put('rect',{x:n.x.toFixed(2),y:(n.bot-4).toFixed(2),width:Math.max(.6,n.w0-gap).toFixed(2),height:4,class:'cap'+(lineLead(p)?' go':'')+(n.dup?' dup':'')})
+   if(n.w0>42&&hh>15&&n.ok){const cap=Math.floor((n.w0-8)/7),w=p.n.split(' '),t=p.n.length<=cap?p.n:w[0].length<=cap?w[0]:'';if(t)put('text',{x:n.x+(n.w0-gap)/2,y:n.top+Math.min(hh/2,22)+5,class:'nm'+(n.dup?' dup':'')},t)}}
   const gy=yr?py(GOAL_Y):(py(GOAL_G)+py(GOAL_G+1))/2;if(yr||GOAL_G>=base){put('path',{d:`M${L} ${gy}H${W}`,class:'goal'});put('text',{x:L-9,y:gy+5,class:'ax on'},yr?GOAL_Y:GOAL_G);const s=yr?`Goal: generation ${GOAL}, about ${GOAL_Y}`:'Goal: generation '+GOAL;put('rect',{x:L+8,y:gy-13,width:s.length*7.7+16,height:26,rx:13,class:'gb'});put('text',{x:L+16+s.length*7.7/2,y:gy+5,class:'gt'},s)}
-  const hit=e=>{const i=e.target.dataset?.p;return i&&at.get(+i)}
-  svg.addEventListener('mousemove',e=>{const n=hit(e);if(!n)return tip();const p=P[n.i];tip(e,h('b',p.n),h('span',[dates(p)||(p.x?'Living':'Dates unknown'),p.h].filter(Boolean).join(', ')),h('span',n.d+base?'Generation '+(n.d+base):''),!n.ok?h('span','Not settled: '+RATING[n.r<2?3:n.r]+(n.r<2?' or Lead lower on this line':'')+'. This lead reaches generation '+leadReach(n)+'.'):lineEnd(p)?h('span','This line ends here.'+(lineLead(p)?' A lead goes further.':'')):!n.kids.length&&settled(p).length?h('span','Parents are drawn on another line.'):'')})
+  const hit=e=>e.target._ln
+  svg.addEventListener('mousemove',e=>{const n=hit(e);if(!n)return tip();const p=P[n.i];tip(e,h('b',p.n),h('span',[dates(p)||(p.x?'Living':'Dates unknown'),p.h].filter(Boolean).join(', ')),h('span',n.d+base?'Generation '+(n.d+base):''),n.dup?h('span','Also appears on another line — counted once in totals'):!n.ok?h('span','Not settled: '+RATING[n.r<2?3:n.r]+(n.r<2?' or Lead lower on this line':'')+'. This lead reaches generation '+leadReach(n)+'.'):lineEnd(p)?h('span','This line ends here.'+(lineLead(p)?' A lead goes further.':'')):!n.kids.length&&settled(p).length?h('span','Parents are drawn on another line.'):'')})
   svg.addEventListener('mouseleave',()=>tip())
   svg.addEventListener('click',e=>{const n=hit(e);if(!n)return;tip();location.hash=n.i===st.root||!n.kids.length?'#person-'+n.i:'#depth-'+n.i})
   chart.replaceChildren(svg)}
@@ -737,7 +746,7 @@ routes.depth=async id=>{
  rows();if(st.root===364)branches()
  return {leave:()=>ro.disconnect(),ready:()=>{draw();ro.observe(chart)},view:[h('section.band',h('div.split2',h('h1',st.root===364?`The deepest line goes back ${deep} generations`:`How far back ${R.n}’s line goes`)),
    h('p.lede',st.root===364?`The goal is generation ${GOAL}, for every line. At the pace of this tree, generation ${GOAL} was born around ${GOAL_Y}. The oldest ancestor with a known year is ${old.n}, ${dates(old)}. Generations are counted from Scott’s parents, so add one if Scott is counted as the first. ${ends.length} lines stop where no parent has been settled yet, and ${ends.filter(lineLead).length} of those have a lead to follow. The unsettled leads reach generation ${reach}.`:here.n?`${here.n} ancestors found. The deepest is generation ${here.g}${here.e?`, and the oldest first known year is ${here.e.p.y}`:''}. ${here.ends} ${here.ends===1?'line stops':'lines stop'} here.`:'No settled ancestors yet.'),
-   h('div',{style:'margin:24px 0 12px'},crumb),chart,h('div.row.small.ikey',swatch('cap','Line ends here'),swatch('cap.go','Line ends, but a lead goes further'),swatch('un','Lead or conflict, not settled'),h('span.soft','Choose a block to see only that branch.')),cap),
+   h('div',{style:'margin:24px 0 12px'},crumb),chart,h('div.row.small.ikey',swatch('cap','Line ends here'),swatch('cap.go','Line ends, but a lead goes further'),swatch('un','Lead or conflict, not settled'),swatch('dup','Also appears on another line, counted once'),h('span.soft','Choose a block to see only that branch.')),cap),
   st.root===364?h('section.band.wash',h('h2','The eight great-grandparent branches'),h('p.soft',{style:'margin:8px 0 14px;max-width:70ch'},'Some branches share ancestors because cousins married, so the counts overlap.'),table):'',
   h('section.band',h('h2','Where the lines stop'),h('p.soft',{style:'margin-top:8px;max-width:70ch'},'The end of a line here means no parent has been settled in this record. It does not mean the books run out there.'),h('div.row',{style:'margin-top:16px'},sel('dk','k','Show',[['end','Every line end'],['lead','Ends with a lead beyond'],['one','One parent missing']]),st.root===364?sel('dl','l','Family line',[[-1,'All families'],...LINE.map((n,i)=>[i,n])]):'',sel('ds','s','Order',[['deep','Deepest first'],['near','Closest to Scott first'],['old','Oldest first'],['late','Most recent first']])),list)]}
 }}
