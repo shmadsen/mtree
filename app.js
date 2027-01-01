@@ -10,7 +10,7 @@ function h(tag,props,...kids){
  e.append(...kids.flat(3).filter(k=>k!=null&&k!==false&&k!==''));return e
 }
 // A copy opened straight from a folder can't fetch files, so open.html carries the data in data.js.
-const PACK=new Set(['health','notables','lines','world','open','years','clans','about','find','tales','tour','learn']),cache={},load=n=>cache[n]??=window.DATA?.[n]?Promise.resolve(window.DATA[n]):PACK.has(n)?load('pack').then(p=>p[n]):fetch('data/'+n+'.json?v=icons30b').then(r=>{if(!r.ok)throw Error('Could not load '+n);return r.json()}).catch(e=>{delete cache[n];throw e})
+const PACK=new Set(['health','notables','lines','world','open','years','clans','about','find','tales','tour','learn']),cache={},load=n=>cache[n]??=window.DATA?.[n]?Promise.resolve(window.DATA[n]):PACK.has(n)?load('pack').then(p=>p[n]):fetch('data/'+n+'.json?v=icons30c').then(r=>{if(!r.ok)throw Error('Could not load '+n);return r.json()}).catch(e=>{delete cache[n];throw e})
 // Replace an element's children, leaving out anything empty or false.
 const setKids=(el,...kids)=>(el.replaceChildren(...kids.flat(3).filter(k=>k!=null&&k!==false&&k!=='')),el)
 let P=[],down=[]
@@ -1852,13 +1852,15 @@ function recordShows(L){const root=VIEW.root,A=[...VIEW.A].filter(i=>i!==364&&P[
  // World events of a date, from Wikipedia's "On this day" list. Read by the visitor's own browser; nothing about the family is sent.
  const wcache=new Map,WIKI=['https://en.wikipedia.org/api/rest_v1/feed/onthisday/events/','https://api.wikimedia.org/feed/v1/wikipedia/en/onthisday/events/']
  const world=(m,d)=>{const k=key(m,d);if(!wcache.has(k))wcache.set(k,(async()=>{for(const u of WIKI){try{const r=await fetch(u+pad(m)+'/'+pad(d),{headers:{accept:'application/json'}});if(!r.ok)continue;const j=await r.json(),a=j.events||j.selected||[];if(a.length)return a.filter(e=>e&&typeof e.text==='string'&&Number.isFinite(+e.year)).map(e=>({y:+e.year,t:e.text,u:(e.pages||[]).map(p=>p?.content_urls?.desktop?.page).find(x=>/^https:\/\/en\.wikipedia\.org\/wiki\//.test(x||''))}))}catch{}}wcache.delete(k);return null})());return wcache.get(k)}
- const NEAR=/Norw|Denmark|Danish|Swed|Finland|Finnish|Copenhagen|Oslo|Christiania|Bergen|Helsinki|Stockholm|Scandinav|Minnesota|Dakota|Kalmar|Baltic|Russia|United States|American|U\.S\./
+ const HERE=/Norw|Denmark|Danish|Swed|Finland|Finnish|Copenhagen|Oslo|Christiania|Bergen|Helsinki|Stockholm|Scandinav|Minnesota|Dakota|Kalmar|Baltic|Great Northern War/,US=/United States|American|U\.S\.|Russia|Napoleon/,SPORT=/\b(Cup|League|football|baseball|basketball|Olympic|championship|fans)\b/i
  const HOME=['D','N','F','F']
  routes.today=async at=>{
   const now=new Date,m0=/^(\d\d)-(\d\d)$/.exec(at||''),st=m0&&+m0[1]>0&&+m0[1]<13&&+m0[2]>0&&+m0[2]<=BDAYS[m0[1]-1]?{m:+m0[1],d:+m0[2]}:{m:now.getMonth()+1,d:now.getDate()}
   const [{on,recs},W,T]=await Promise.all([build(),load('world').catch(()=>({events:[]})),load('told').catch(()=>[])]),told=new Set(T.map(x=>x.i)),year=now.getFullYear(),box=h('div'),isToday=()=>st.m===now.getMonth()+1&&st.d===now.getDate()
   // The closest ancestor who was alive in a year, with the age.
-  const lives=[...VIEW.A].filter(i=>P[i].g>0&&P[i].b<2&&!P[i].x).map(i=>({i,g:P[i].g,l:lifeOf(P[i])})).filter(x=>x.l&&!x.l.c).sort((a,b)=>a.g-b.g),alive=y=>lives.find(x=>x.l.b<=y&&x.l.e>=y)
+  const lives=[...VIEW.A].filter(i=>P[i].g>0&&P[i].b<2&&!P[i].x).map(i=>({i,g:P[i].g,l:lifeOf(P[i])})).filter(x=>x.l&&!x.l.c).sort((a,b)=>a.g-b.g)
+  // Someone from the country the event happened in, if one was alive, and nobody twice on one page.
+  const alive=(y,lines,used)=>{const a=lives.filter(x=>x.l.b<=y&&x.l.e>=y),pick=a.find(x=>lines.includes(P[x.i].l)&&!used.has(x.i))||a.find(x=>!used.has(x.i))||a[0];if(pick)used.add(pick.i);return pick}
   const first=Math.min(...lives.map(x=>x.l.b),1600)
   const whose=p=>p.g==null||p.o!=null?'Wider family':p.b>1?`Possibly Scott’s ${kin(p).toLowerCase()}, not proven yet`:`${p.b?'Probably ':''}Scott’s ${kin(p).toLowerCase()}`
   const name=i=>h('a',{href:'#person-'+i},P[i].n),ago=y=>year-y===1?'1 year ago':`${year-y} years ago`
@@ -1885,7 +1887,10 @@ function recordShows(L){const root=VIEW.root,A=[...VIEW.A].filter(i=>i!==364&&P[
     docs.length?h('section.band.wash.otd',h('h2','In the records'),h('p.soft',{style:'margin-top:6px;max-width:72ch'},'Documents written or dated on this day: court sittings, probates, church entries for the wider family.'),h('ul.otdlist',docs)):'',
     h('section.band.otd'+(docs.length?'':'.wash'),h('h2','Around the world'),wbox))
    world(st.m,st.d).then(a=>{if(k!==key(st.m,st.d))return;if(!a){wbox.replaceChildren(h('p.soft','The world’s events could not be loaded just now. They come from Wikipedia and need a connection.'));return}
-    const pick=a.filter(e=>e.y>=first&&e.y<=year).map(e=>({...e,who:alive(e.y),near:NEAR.test(e.t)})).sort((p,q)=>(q.near-p.near)||(!!q.who-!!p.who)||q.y-p.y).slice(0,9).sort((p,q)=>p.y-q.y)
+    // Events in the family's own countries first, then the United States, no more than two from one century, and sport last.
+    const score=e=>(HERE.test(e.t)?6:US.test(e.t)?2:0)-(SPORT.test(e.t)?4:0),per=new Map,used=new Set,pick=[]
+    for(const e of a.filter(e=>e.y>=first&&e.y<=year).map(e=>({...e,s:score(e)})).sort((p,q)=>q.s-p.s||p.y-q.y)){const c=Math.floor(e.y/100);if(pick.length>7||(per.get(c)||0)>1)continue;per.set(c,(per.get(c)||0)+1);pick.push(e)}
+    pick.sort((p,q)=>p.y-q.y);for(const e of pick)e.who=alive(e.y,/Norw|Christiania|Bergen|Oslo/.test(e.t)?[1]:/Denmark|Danish|Copenhagen/.test(e.t)?[0]:/Finland|Finnish|Swed|Russia|Stockholm|Helsinki/.test(e.t)?[2,3]:[],used)
     wbox.replaceChildren(pick.length?h('ul.otdlist',pick.map(e=>h('li',h('b.otdy',String(e.y)),h('div',h('p.otdl',e.t.replace(/\.?$/,'.')),e.who&&h('p.small.otdw',name(e.who.i),`, Scott’s ${kin(P[e.who.i]).toLowerCase()}, was ${e.y-e.who.l.b<1?'a baby':e.y-e.who.l.b+(e.y-e.who.l.b===1?' year old':' years old')} that year.`),e.u&&h('p.otdgo',h('a',{href:e.u,target:'_blank',rel:'noopener'},'Read more on Wikipedia')))))):h('p.soft','Wikipedia lists nothing for this date in the years the family record covers.'),
      h('p.small.soft',{style:'margin-top:14px;max-width:72ch'},`Events from ${first} on, chosen from `,h('a',{href:`https://en.wikipedia.org/wiki/${FULL[st.m-1]}_${st.d}`,target:'_blank',rel:'noopener'},`Wikipedia’s list for ${FULL[st.m-1]} ${st.d}`),'. Events in the Nordic countries and the United States come first. The ages use ancestors whose birth and death years are both known.'))})}
   draw();return {view:box}}
