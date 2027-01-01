@@ -2012,7 +2012,7 @@
 {"i":2010,"n":"Michel Kinnunen of Särkijärvi","l":2,"u":[],"g":13,"b":1,"d":"recorded 1635–1642","y":1635,"e":1642,"h":"Särkijärvi","j":100,"w":"m"},
 {"i":2011,"n":"Jacob Mårtensson Mursu","l":3,"u":[[648,1]],"g":14,"b":1,"d":"recorded 1641–1663","y":1641,"e":1663,"h":"Pudasjärvi church village","j":90,"w":"m"},
 {"i":2012,"n":"Påhl Mårtensson Riekki","l":3,"u":[],"g":13,"b":1,"d":"recorded 1641–1663","y":1641,"e":1663,"h":"Pudasjärvi church village","j":90,"w":"m"},
-{"i":2013,"n":"Ole Johnsen Aase","l":1,"u":[],"g":8,"b":0,"d":"died by April 1795","y":1795,"e":1795,"h":"Åse","j":312,"w":"m"},
+{"i":2013,"n":"Ole Johnsen Aase","l":1,"u":[[2703,1],[2704,1]],"g":8,"b":0,"d":"died by April 1795","y":1795,"e":1795,"h":"Åse","j":312,"w":"m"},
 {"i":2014,"n":"Giøri Ingebrigtsdatter Aase","l":1,"u":[[2585,0],[2586,0]],"g":8,"b":0,"d":"c. 1734 – by May 1811","y":1811,"e":1811,"h":"Åse","j":312,"w":"f"},
 {"i":2015,"n":"Diderich Gotfred Christian Pedersen, mason of Nors","l":0,"u":[],"g":8,"b":0,"d":"recorded 1760 – 1775","y":1760,"e":1775,"h":"Nors","j":243,"w":"m"},
 {"i":2016,"n":"Else Christensdatter, wife of the mason of Nors","l":0,"u":[],"g":8,"b":0,"d":"recorded 1760 – 1793","y":1760,"e":1793,"h":"Nors","j":243,"w":"f"},
@@ -2701,5 +2701,7 @@
 {"i":2699,"n":"Joseph Josephsson","l":2,"u":[[2687,4],[2688,4]],"d":"b. 1725","y":1725,"w":"m"},
 {"i":2700,"n":"Johan Josephsson","l":2,"u":[[2687,4],[2688,4]],"d":"b. 1732","y":1732,"w":"m"},
 {"i":2701,"n":"Iver Alfsen Loven","l":1,"u":[[2583,0],[2584,1]],"d":"d. by 20 Jun 1776","y":1776,"e":1776,"h":"Loven","w":"m"},
-{"i":2702,"n":"Anne Jacobsdaatter of Jonsrud","l":1,"u":[[1648,0],[1649,0]],"d":"b. c. 1737–1738","y":1737,"h":"Jonsrud","w":"f"}
+{"i":2702,"n":"Anne Jacobsdaatter of Jonsrud","l":1,"u":[[1648,0],[1649,0]],"d":"b. c. 1737–1738","y":1737,"h":"Jonsrud","w":"f"},
+{"i":2703,"n":"Jon Aamundsen Dale Tryti","l":1,"u":[],"f":"Jon Aamundsen Dale Tryti (Joen Omundsen Trytti, Jon Åmundsen Dale)","g":9,"b":1,"d":"d. 1727","y":1727,"e":1727,"h":"Tryti","j":222,"w":"m"},
+{"i":2704,"n":"Barbra Ellingsdatter Hove","l":1,"u":[],"f":"Barbra Ellingsdatter Hove (Barbara Ellingsdotter Tryti, Trytti)","g":9,"b":1,"d":"d. by 26 May 1727","y":1727,"e":1727,"h":"Tryti","j":222,"w":"f"}
 ]
