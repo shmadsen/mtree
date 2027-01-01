@@ -10,7 +10,7 @@ function h(tag,props,...kids){
  e.append(...kids.flat(3).filter(k=>k!=null&&k!==false&&k!==''));return e
 }
 // A copy opened straight from a folder can't fetch files, so open.html carries the data in data.js.
-const PACK=new Set(['health','notables','lines','world','open','years','clans','about','find','tales','tour','learn']),cache={},load=n=>cache[n]??=window.DATA?.[n]?Promise.resolve(window.DATA[n]):PACK.has(n)?load('pack').then(p=>p[n]):fetch('data/'+n+'.json?v=icons22a').then(r=>{if(!r.ok)throw Error('Could not load '+n);return r.json()}).catch(e=>{delete cache[n];throw e})
+const PACK=new Set(['health','notables','lines','world','open','years','clans','about','find','tales','tour','learn']),cache={},load=n=>cache[n]??=window.DATA?.[n]?Promise.resolve(window.DATA[n]):PACK.has(n)?load('pack').then(p=>p[n]):fetch('data/'+n+'.json?v=icons22b').then(r=>{if(!r.ok)throw Error('Could not load '+n);return r.json()}).catch(e=>{delete cache[n];throw e})
 // Replace an element's children, leaving out anything empty or false.
 const setKids=(el,...kids)=>(el.replaceChildren(...kids.flat(3).filter(k=>k!=null&&k!==false&&k!=='')),el)
 let P=[],down=[]
@@ -20,15 +20,16 @@ const rate=(g,all)=>g==null||(!g&&!all)?null:h('span.r.r'+g,{title:MEANS[g]},RAT
 // Two marks say how a person is tied to the tree. 📜: a record names this person as the parent (the link is rated Reported).
 // 🧬: DNA matches agree as well (people.json carries dna:true). Only the mark is shown for DNA. Match names, kits and amounts
 // are never drawn, even if a data file holds them.
-const VER={paper:['📜','Paper confirmed','A record names this person as the parent'],dna:['🧬','DNA and paper confirmed','Records name this person as the parent, and DNA matches agree'],
+const VER={paper:['📜','Paper confirmed','A record names this person as the parent'],dna:['🧬','DNA + paper confirmed','Records name this person as the parent, and DNA matches agree'],
  // The 🧬 shows wherever the flag is set, but the words don't claim a paper link that is only Probable or Lead.
- part:['🧬','DNA match, paper link not settled','DNA matches point to this person, but no record settles the link to the child yet']}
+ prob:['🧬','DNA match (paper still probable)','DNA matches point to this person. The paper link to the child is still Probable'],
+ lead:['🧬','DNA match (paper still lead)','DNA matches point to this person. The paper link to the child is still a Lead']}
 const papered=i=>down[i].some(([k,g])=>g===0&&(k===364||P[k].g!=null))
 // g is the rating of the link being shown, where the page shows one link; without it the person's own links to Scott's line decide.
-const verOf=(i,g)=>{const p=P[i];return !p||i===364?null:p.dna?(papered(i)?'dna':'part'):(g!=null?g===0:papered(i))?'paper':null}
+const verOf=(i,g)=>{const p=P[i];return !p||i===364?null:p.dna?(papered(i)?'dna':down[i].some(([k,g])=>g===1&&P[k].g!=null)?'prob':'lead'):(g!=null?g===0:papered(i))?'paper':null}
 const vmark=(i,g,long)=>{const k=verOf(i,g);return k?h('span.vf'+(long?'.long':''),{title:VER[k][2]},h('span',{role:'img','aria-label':VER[k][1]},VER[k][0]),long?' '+VER[k][1]:''):null}
 const vtext=(i,g)=>{const k=verOf(i,g);return k?VER[k][0]+' '+VER[k][1]:''}
-const vkey=()=>h('span.vkey',[VER.paper,VER.dna].map(v=>h('span',{title:v[2]},h('span',{'aria-hidden':'true'},v[0]),' '+v[1])))
+const vkey=()=>h('span.vkey',[VER.paper,['🧬','DNA match','DNA matches point to this person. Each person’s own label says whether the paper link is confirmed, probable or a lead']].map(v=>h('span',{title:v[2]},h('span',{'aria-hidden':'true'},v[0]),' '+v[1])))
 // A first name for a label: "Ungk. Lars Johansen" is Lars.
 const firstName=i=>P[i].n.split(/\s+/).find(w=>!/\.$/.test(w))||P[i].n
 const ORD=['','Parent','Grandparent','Great-grandparent']
@@ -1493,9 +1494,10 @@ const yearOf=s=>+(String(s||'').match(/\b(1[3-9]\d\d|20[0-2]\d)\b/)||[0])[0]
 function sure(way,p,tie){const who=p.n.split(',')[0]
  if(p.g==null)return [h('p',`${who} is a relative, not one of Scott’s ancestors.`,p.u.some(([,g])=>g===4)?' The records name the family, but the link to the parents has not been rated.':''),tie&&h('p',tie)]
  const a=[];if(way)for(let k=1;k<way.length;k++){const g=P[way[k]].u.find(u=>u[0]===way[k-1])?.[1];if(g>0)a.push([way[k],way[k-1],g])}
+ const only=unknownOk(p.i)&&h('p','Only the name is on record. Who this person was is not known yet.')
  a.reverse();const step=([c,q])=>[h('a',{href:'#person-'+c},P[c].n),' as a child of ',h('a',{href:'#person-'+q},P[q].n)]
- if(!p.b)return h('p',`Every step from ${who} down to Scott is named in the records or in published research.`,unknownOk(p.i)?' Only the name is on record. Who this person was is not known yet.':'')
- return [h('p',{1:'Most of the line to Scott is named in the records. The evidence points the same way for the rest, but no record settles it.',2:'Part of the line to Scott is an idea that still has to be checked.',3:'The records disagree about part of the line to Scott.'}[p.b]),a.length?[h('p',a.length===1?'This step is not settled:':`These ${a.length} steps are not settled:`),h('ul.steps1',a.map(x=>h('li',step(x),' ',rate(x[2]))))]:'']}
+ if(!p.b)return [h('p',`Every step from ${who} down to Scott is named in the records or in published research.`),only]
+ return [h('p',{1:'Most of the line to Scott is named in the records. The evidence points the same way for the rest, but no record settles it.',2:'Part of the line to Scott is an idea that still has to be checked.',3:'The records disagree about part of the line to Scott.'}[p.b]),a.length?[h('p',a.length===1?'This step is not settled:':`These ${a.length} steps are not settled:`),h('ul.steps1',a.map(x=>h('li',step(x),' ',rate(x[2]))))]:'',only]}
 // 1855-10-27 reads as 27 October 1855.
 const said=s=>s.replace(/(?<![\d-])(\d{4})-(\d\d)-(\d\d)(?![\d-])/g,(x,y,m,d)=>+m>0&&+m<13?+d+' '+new Date(2024,m-1,1).toLocaleDateString('en-US',{month:'long'})+' '+y:x)
 const mini2=(i,g)=>h('a.pl',{href:'#person-'+i},face(P[i]),h('span',h('b',P[i].n,vmark(i,g)),h('small',dates(P[i])||(P[i].x?'Living':''))),g?rate(g):'')
@@ -1549,7 +1551,7 @@ routes.person=async id=>{
   (d.pan||[]).map(x=>h('section.sec.pan',panel(x,M))),
   d.rec?h('section.sec',h('h2','In the records'),recList(d.rec.map(n=>R[n]),i)):'',
   imgs.length?h('section.sec',h('h2','Photos and records'),pics(imgs)):'',
-  p.x?'':h('section.sec.sure#sure',h('h2','How sure are we?'),p.g===0?'':sure(way,p,tie?.say),verOf(i)&&h('p.small.soft',vmark(i,undefined,1),verOf(i)==='part'?'. DNA matches point here, but no record settles the link to the child yet.':verOf(i)==='dna'?'. Records name the link to the child on Scott’s line, and DNA matches agree.':'. A record names the link to the child on Scott’s line.'),
+  p.x?'':h('section.sec',{id:'sure'},h('h2','How sure are we?'),p.g===0?'':sure(way,p,tie?.say),verOf(i)&&h('p.small.soft',vmark(i,undefined,1),['prob','lead'].includes(verOf(i))?'. '+VER[verOf(i)][2]+', so the paper trail still has to be checked.':verOf(i)==='dna'?'. Records name the link to the child on Scott’s line, and DNA matches agree.':'. A record names the link to the child on Scott’s line.'),
  d.cf?h('div.cfbox',h('h3','Where the records disagree'),d.cf.map(c=>h('div',h('p.small.soft','About ',h('a',{href:'#person-'+c.p},P[c.p].n),' as a parent. The link is rated ',rate(p.u.find(u=>u[0]===c.p)?.[1]??0,1),'.'),h('p',c.t)))):'',
  d.no?h('div.cfbox',h('h3','Ruled out as a parent'),d.no.map(c=>h('div',h('p',h('a',{href:'#person-'+c.p},P[c.p].n)),h('p',c.t)))):'',
  (d.ask||[]).length?h('div.asks',h('h3','Not settled'),h('ul.jr',d.ask.map(a=>{const g=p.u.find(u=>u[0]===a.p)?.[1];return h('li',h('b','Is ',h('a',{href:'#person-'+a.p},P[a.p].n),' the parent? '),rate(g),a.why&&h('p',step(a.why)),a.next&&h('p',h('span.soft','Next step: '),step(a.next)))}))):'',
