@@ -10,7 +10,7 @@ function h(tag,props,...kids){
  e.append(...kids.flat(3).filter(k=>k!=null&&k!==false&&k!==''));return e
 }
 // A copy opened straight from a folder can't fetch files, so open.html carries the data in data.js.
-const PACK=new Set(['health','notables','lines','world','open','years','clans','about','find','tales','tour','learn']),cache={},load=n=>cache[n]??=window.DATA?.[n]?Promise.resolve(window.DATA[n]):PACK.has(n)?load('pack').then(p=>p[n]):fetch('data/'+n+'.json?v=icons33a').then(r=>{if(!r.ok)throw Error('Could not load '+n);return r.json()}).catch(e=>{delete cache[n];throw e})
+const PACK=new Set(['health','notables','lines','world','open','years','clans','about','find','tales','tour','learn']),cache={},load=n=>cache[n]??=window.DATA?.[n]?Promise.resolve(window.DATA[n]):PACK.has(n)?load('pack').then(p=>p[n]):fetch('data/'+n+'.json?v=icons33b').then(r=>{if(!r.ok)throw Error('Could not load '+n);return r.json()}).catch(e=>{delete cache[n];throw e})
 // Replace an element's children, leaving out anything empty or false.
 const setKids=(el,...kids)=>(el.replaceChildren(...kids.flat(3).filter(k=>k!=null&&k!==false&&k!=='')),el)
 let P=[],down=[]
@@ -1054,7 +1054,7 @@ routes.depth=async id=>{
   for(const n of top.all)if(n.d+base0===g-1){for(const k of n.kids)slots.push({n:k});const miss=Math.max(0,2-n.kids.length),one=miss===1&&n.kids[0]
    for(let k=0;k<miss;k++)slots.push({of:n,aside:unknownOk(n.i)||!!P[n.i].nk,role:one?({m:'Mother',f:'Father'})[P[one.i].w]||'Other parent':'Parent'})}
   const all=2**(g-base0),far=all-slots.length,per0=Math.max(1,Math.floor(W/(phone?21:19))),rowsN=Math.ceil(slots.length/per0),per=Math.ceil(slots.length/rowsN),tall=W/per<96,hh=tall?Math.round(Math.max(phone?136:128,Math.min(300,(phone?460:560)/rowsN))):64
-  const cell=s=>{if(s.of){const c=P[s.of.i];return h('a.wb-seat.blank'+(s.aside?'.aside':''),{href:'#person-'+c.i,title:`${s.role} of ${c.n}: ${s.aside?'accepted as unknown for now':'not named yet'}. ${triedSay(c.i)}`},h('span',`${c.n}’s ${s.role.toLowerCase()}`))}
+  const cell=s=>{if(s.of){const c=P[s.of.i];return h('a.wb-seat.blank'+(s.aside?'.aside':''),{href:'#person-'+c.i,title:`${s.role} of ${c.n}: ${s.aside?'accepted as unknown for now':'not named yet'}. ${triedSay(c.i)}`},h('span',`${c.n}, ${s.role.toLowerCase()} not named`))}
    const k=s.n,p=P[k.i],fam=p.l>=0&&p.l<4?p.l:4,end=k.ok&&lineEnd(p),lead=end&&lineLead(p),d=dates(p)
    return h('a.wb-seat'+(k.ok?'':'.un')+(k.dup?'.dup':'')+(end?lead?'.end.go':'.end':k.kids.length?'.on':''),{href:'#person-'+p.i,style:`--c:var(--f${fam})`,title:`${p.n}${d?', '+d:''}. ${!k.ok?'Possible, not proven yet.':end?lead?'The line stops here, but a possible parent is named.':'The line stops here.':k.kids.length?'More is held behind this person.':''}${k.dup?' Also on another line, counted once.':''}`},h('span',p.n))}
   chart.replaceChildren(h('div.wb-seats'+(tall?'.tall':''),{style:`grid-template-columns:repeat(${per},minmax(0,1fr));--hh:${hh}px`,role:'group','aria-label':`The ${num(slots.length)} places of generation ${g} that are filled or have a child in generation ${g-1}`},slots.map(cell)),
