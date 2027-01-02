@@ -10,7 +10,7 @@ function h(tag,props,...kids){
  e.append(...kids.flat(3).filter(k=>k!=null&&k!==false&&k!==''));return e
 }
 // A copy opened straight from a folder can't fetch files, so open.html carries the data in data.js.
-const PACK=new Set(['health','notables','lines','world','open','years','clans','about','find','tales','tour','learn']),cache={},load=n=>cache[n]??=window.DATA?.[n]?Promise.resolve(window.DATA[n]):PACK.has(n)?load('pack').then(p=>p[n]):fetch('data/'+n+'.json?v=icons32a').then(r=>{if(!r.ok)throw Error('Could not load '+n);return r.json()}).catch(e=>{delete cache[n];throw e})
+const PACK=new Set(['health','notables','lines','world','open','years','clans','about','find','tales','tour','learn']),cache={},load=n=>cache[n]??=window.DATA?.[n]?Promise.resolve(window.DATA[n]):PACK.has(n)?load('pack').then(p=>p[n]):fetch('data/'+n+'.json?v=icons33a').then(r=>{if(!r.ok)throw Error('Could not load '+n);return r.json()}).catch(e=>{delete cache[n];throw e})
 // Replace an element's children, leaving out anything empty or false.
 const setKids=(el,...kids)=>(el.replaceChildren(...kids.flat(3).filter(k=>k!=null&&k!==false&&k!=='')),el)
 let P=[],down=[]
@@ -866,46 +866,82 @@ function generations(top,deepest){const rows=[...Array(deepest+1).keys()].map(d=
 // The share of the tree (both parents counted evenly at every step) with a settled ancestor on record by year v.
 const reaches=(n,v)=>P[n.i].y&&P[n.i].y<=v?1:n.kids.filter(k=>k.ok).reduce((s,k)=>s+reaches(k,v)/2,0)
 const span=(r,short)=>{const a=r.ys[0],b=r.ys.at(-1);return a==null?'':a===b?String(a):short&&String(a).slice(0,2)===String(b).slice(0,2)?a+'–'+String(b).slice(2):a+'–'+b}
-const st={by:'gen',root:364,l:-1,k:'end',s:'deep',n:40};window.depthSt=st
+// to and from limit the chart to a run of generations (0 means no limit). g is the generation open in the status table.
+const st={by:'gen',root:364,l:-1,k:'end',s:'deep',n:40,to:0,from:0,w:'open',wn:10};window.depthSt=st
 routes.depth=async id=>{
  // GOAL_Y is about when generation 23 lived, at the pace of this tree (learn.mjs).
  // What lies beyond a line end is read from the links themselves, so a possible parent is never missed.
  const {pace}=await load('learn'),GOAL_Y=Math.round(pace.at23/10)*10,next=new Map;for(const i of VIEW.A){const o=P[i].u.filter(u=>u[1]>1).map(([p,g])=>({c:i,p,g}));if(o.length)next.set(i,o)}
  if(st.v!==VIEW){st.v=VIEW;st.l=-1}
  st.root=id&&P[+id]&&(P[+id].g!=null||+id===364)?+id:VIEW.root;const over=VIEW.A.has(st.root)?VIEW.root:st.root
- const whole=[...lineage(over).values()].filter(n=>n.d),ends=whole.map(n=>P[n.i]).filter(lineEnd),one=whole.map(n=>P[n.i]).filter(p=>p.g>1&&settled(p).length===1),deep=Math.max(...whole.map(n=>P[n.i].g??n.d)),reach=Math.max(...lineageFull(over,true).all.map(n=>n.d)),old=whole.map(n=>P[n.i]).filter(p=>p.y).sort((a,b)=>a.y-b.y)[0]
+ const whole=[...lineage(over).values()].filter(n=>n.d),ends=whole.map(n=>P[n.i]).filter(lineEnd),one=whole.map(n=>P[n.i]).filter(p=>p.g>1&&settled(p).length===1),deep=Math.max(...whole.map(n=>P[n.i].g??n.d)),reach=(P[over].g||0)+Math.max(...lineageFull(over,true).all.map(n=>n.d)),old=whole.map(n=>P[n.i]).filter(p=>p.y).sort((a,b)=>a.y-b.y)[0]
  const chart=h('div.icicle'),crumb=h('div.row'),list=h('div'),table=h('div'),branch=lineage(st.root),inBranch=p=>branch.has(p.i)
+ const base0=P[st.root].g||0,deepAll=base0+Math.max(...lineageFull(st.root,true).all.map(n=>n.d)),num=v=>v.toLocaleString('en-US')
+ // The limits that hold for this chart. A choice that does not fit this tree is kept for the next one, and counts as no limit here.
+ const lim=()=>{const to=st.to>base0&&st.to<deepAll?st.to:0,from=st.from>base0+1&&st.from<=(to||deepAll)?st.from:0;return {to,from}}
+ // Status by generation. Places are counted line by line, as the chart draws them. Gaps and their reasons come from standing().
+ const S=await standing(),J=await load('journal'),notes=new Map;for(const e of J)for(const x of String(e.k||'').split('-'))if(x!==''){const a=notes.get(+x);a?a.push(e):notes.set(+x,[e])}
+ const gapMap=new Map(S.gaps.map(x=>[x.i,x])),inS=i=>VIEW.A.has(i)&&P[i].b<2&&(VIEW.one!=null||i!==VIEW.root),alive=p=>!!p.x||p.d==='living'||(p.y>new Date().getFullYear()-110&&!p.e)
+ // An ancestor outside the chosen tree is not in standing(), so the same rule is applied here.
+ const gapOf=i=>{if(inS(i))return gapMap.get(i)||null;const p=P[i],ok=settled(p),poss=leadsOf(p);return p.x||ok.length>1?null:{i,g:p.g,half:ok.length===1,poss,have:ok[0]?.[0],why:poss.length?'poss':unknownOk(i)||p.nk?'ok':'none'}}
+ function status(){const top=lineageFull(st.root,true),own=st.root===VIEW.root&&VIEW.one!=null,R=[]
+  for(const n of top.all){if(!n.d&&!own)continue;const r=R[n.d]??={d:n.d,g:n.d+base0,all:2**n.d,ok:[],un:[],aside:0,near:0};(n.ok?r.ok:r.un).push(n)}
+  for(const r of R)if(r){r.who=new Map;for(const n of r.ok)if(!r.who.has(n.i))r.who.set(n.i,n);r.maybe=new Map;for(const n of r.un)if(!r.who.has(n.i)&&!r.maybe.has(n.i))r.maybe.set(n.i,n)
+   const ids=[...r.who.keys()];r.gaps=ids.map(gapOf).filter(Boolean);r.stop=r.gaps.filter(x=>!x.half);r.half=r.gaps.filter(x=>x.half);r.both=ids.filter(i=>!gapOf(i))
+   // Places set aside: everything behind a parent who is accepted as unknown. Places missing right behind this generation go to the next row.
+   for(const n of r.ok){const x=gapOf(n.i);if(x&&x.why==='ok')for(let d=r.d+1,w=x.half?1:2;d<R.length;d++,w*=2)R[d].aside+=w}
+   if(R[r.d+1])for(const n of [...r.ok,...r.un])R[r.d+1].near+=Math.max(0,2-n.kids.length)}
+  for(const r of R)if(r){r.found=r.ok.length;r.poss=r.un.length;r.empty=Math.max(0,r.all-r.found-r.poss);r.aside=Math.min(r.aside,r.empty);r.left=r.empty-r.aside;r.near=Math.min(r.near,r.empty);r.ys=[...r.who.keys()].map(i=>P[i]).filter(p=>p.y&&!alive(p)).map(p=>p.y).sort((a,b)=>a-b)}
+  return R.filter(Boolean)}
+ const RV=status();if(!RV.some(r=>r.g===st.g)&&st.g!==0)st.g=(RV.find(r=>r.left>0||r.gaps.some(x=>x.why!=='ok'))||{}).g??0
  function draw(){
-  const W=Math.max(chart.clientWidth,320),phone=W<620,L=phone?34:58,G=phone?74:150,H=phone?460:570,T=phone?26:28,X=W-G,uniq=lineage(st.root,true),root=lineageFull(st.root,true),base=P[st.root].g||0,all=root.all,yr=st.by==='year'
-  const last=yr?0:Math.max(GOAL_G,...all.map(n=>n.d+base))
+  const W=Math.max(chart.clientWidth,320),phone=W<620,L=phone?34:58,G=phone?74:150,H=phone?460:570,T=phone?26:28,X=W-G,uniq=lineage(st.root,true),root=lineageFull(st.root,true),base=base0,all=root.all,yr=st.by==='year',{to,from}=lim(),lo=from||base,FH=phone?12:14,B=to?FH+8:8
+  if(!yr&&(to||from)&&lo>base&&lo===(to||deepAll))return seats(lo,root,W,phone)
+  // Only the chosen run of generations is drawn. A line cut off by the limit keeps its place, and is marked with a fade.
+  const pen=document.createElement('canvas').getContext('2d');pen.font=`600 13px ${getComputedStyle(chart).fontFamily}`;const wide=t=>pen.measureText(t).width*1.03
+  const gen=n=>n.d+base,kids=n=>to&&gen(n)>=to?[]:n.kids,shown=all.filter(n=>gen(n)>=lo&&(!to||gen(n)<=to)),tops=from?all.filter(n=>gen(n)===from):[root]
+  if(yr&&!shown.some(n=>P[n.i].y)){chart.replaceChildren(h('p.lede','Nobody in these generations has a known year. Choose By generation to see them.'));return note({to,from})}
+  const last=yr?0:to||Math.max(GOAL_G,...all.map(gen)),rowH=yr?0:(H-T-B)/(last-lo+1)
   // Width follows the number of line ends behind each person; unsettled branches get less.
-  const size=n=>n.w??=n.kids.length?Math.max(n.ok?1:.45,n.kids.reduce((s,k)=>s+size(k),0)):n.ok?1:.45
-  const y0=yr?Math.max(...all.map(n=>P[n.i].y||0))+4:0,py=v=>T+(yr?(y0-v)/(y0-GOAL_Y+12)*(H-T-8):(v-base)/(last-base+1)*(H-T-8))
-  const svg=document.createElementNS(ns,'svg');svg.setAttribute('width',W);svg.setAttribute('height',H+4);svg.setAttribute('role','img');svg.setAttribute('aria-label',`Chart of ${uniq.size-1} ancestors. Each column runs back to where that line ends. The list below has the same information.`)
+  const size=n=>n.w??=kids(n).length?Math.max(n.ok?1:.45,kids(n).reduce((s,k)=>s+size(k),0)):n.ok?1:.45
+  const y0=yr?Math.max(...shown.map(n=>P[n.i].y||0))+4:0;let yEnd=GOAL_Y-12
+  // With a last generation chosen, the years run only as far as the people shown, so the blocks use the whole height.
+  if(yr&&to){let low=y0;const est=(n,ty)=>{const y=Math.min(P[n.i].y||ty-30,ty);if(y<low)low=y;for(const k of kids(n))est(k,y)};for(const n of tops)est(n,y0);yEnd=low-12}
+  const years=y0-yEnd,py=v=>T+(yr?(y0-v)/years:(v-lo)/(last-lo+1))*(H-T-B)
+  const svg=document.createElementNS(ns,'svg');svg.setAttribute('width',W);svg.setAttribute('height',H+4);svg.setAttribute('role','img');svg.setAttribute('aria-label',(to||from?`Chart of generations ${lo} to ${to||deepAll}.`:`Chart of ${uniq.size-1} ancestors.`)+' Each column runs back to where that line ends. The table below has the same information.')
   const put=(t,a,s)=>{const e=document.createElementNS(ns,t);for(const k in a)e.setAttribute(k,a[k]);if(s!=null)e.textContent=s;svg.append(e);return e}
-  const marks=yr?[1900,1800,1700,1600,1500,1400,1300].filter(v=>v<y0&&v>GOAL_Y+25):[...Array(last-base+1).keys()].map(n=>n+base).filter(g=>g&&(g%2===0||g-base<1)&&g!==GOAL_G)
-  for(const v of marks){const y=yr?py(v):(py(v)+py(v+1))/2;put('text',{x:L-9,y:y+5,class:'ax'},v);if(yr)put('path',{d:`M${L} ${y}H${X}`,class:'gl'})}
+  {const d=put('defs',{});for(const k of [0,1,2,3,4,'u']){const g=document.createElementNS(ns,'linearGradient');g.setAttribute('id','dg-f'+k);g.setAttribute('x2',0);g.setAttribute('y2',1);for(const [o,a] of [[0,.9],[.45,.42],[1,0]]){const s=document.createElementNS(ns,'stop');s.setAttribute('offset',o);s.style.stopColor=k==='u'?'var(--lead)':`var(--f${k})`;s.style.stopOpacity=a;g.append(s)}d.append(g)}}
+  const step=years>520?100:50,marks=yr?[...Array(16).keys()].map(k=>2000-k*step).filter(v=>v<y0&&v>yEnd+(to?8:37)):[...Array(last-lo+1).keys()].map(n=>n+lo).filter(g=>g&&(rowH>=17||g%2===0||g===lo)&&(to||g!==GOAL_G))
+  for(const v of marks){const y=yr?py(v):(py(v)+py(v+1))/2,pick=!yr&&RV.some(r=>r.g===v);put('text',{x:L-9,y:y+5,class:'ax'+(pick?' dg-ax':'')+(pick&&st.g===v?' on':''),'data-ax':v},v);if(yr)put('path',{d:`M${L} ${y}H${X}`,class:'gl'})}
+  // A generation number on the left opens that generation in the status table.
+  if(!yr)for(const r of RV)if(r.g>=lo&&r.g<=last){const e=put('rect',{x:0,y:py(r.g).toFixed(1),width:L-3,height:rowH.toFixed(1),class:'dg-axhit','data-g':r.g});e.append(Object.assign(document.createElementNS(ns,'title'),{textContent:'Generation '+r.g+': list the people'}))}
   // The right-hand column: how much of each generation is filled in and the years it covers, or how many lines reach each year.
   function gutter(){const put2=(y,t,c)=>put('text',{x:X+10,y,class:c},t)
    if(yr){put2(15,phone?'Lines':'Lines that reach it','gh');for(const v of marks){const c=reaches(root,v);put2(py(v)+5,c<=0?'0%':c<.01?'<1%':c>=.9995?'100%':Math.min(99,Math.round(c*100))+'%','gy')}return}
    const R=generations(root,Math.max(...all.filter(n=>n.ok).map(n=>n.d)));put2(15,phone?'Born':'Found','gh');if(!phone)put('text',{x:X+70,y:15,class:'gh'},'Born')
-   for(const r of R){if(!r.d)continue;const y=(py(r.d+base)+py(r.d+base+1))/2+5,pc=r.found/r.all*100
+   for(const r of R){if(!r.d||r.d+base<lo||r.d+base>last)continue;const y=(py(r.d+base)+py(r.d+base+1))/2+5,pc=r.found/r.all*100
     if(!phone)put2(y,r.state==='full'?'All '+r.all:r.all<=64?r.found+' of '+r.all:pc<1?'<1%':Math.floor(pc)+'%','gy'+(r.state?' ok':''))
     if(r.ys.length)put('text',{x:phone?X+8:X+70,y,class:'gy'+(r.state?' ok':'')},span(r,1))}
    let k=0;while(R[k+1]&&R[k+1].state)k++
-   if(k){const y=py(base+k+1);put('path',{d:`M${L} ${y}H${W}`,class:'done'})}}
-  const lay=(n,x,w)=>{const p=P[n.i],top=n.from?n.from.bot:yr?py(y0):py(base);n.top=top;n.x=x;n.w0=w
-   if(yr){const y=p.y?py(p.y):null;n.guess=y==null;n.bot=Math.max(top+5,y??top+(H-T)*30/(y0-GOAL_Y+12))}else n.bot=py(p&&n.d+base+1)
-   let at=x;const sum=n.kids.reduce((s,k)=>s+size(k),0);for(const k of n.kids){const kw=w*size(k)/Math.max(sum,size(n));lay(k,at,kw);at+=kw}}
-  lay(root,L,X-L)
+   if(k&&base+k>=lo&&base+k<last){const y=py(base+k+1);put('path',{d:`M${L} ${y}H${W}`,class:'done'})}}
+  const lay=(n,x,w,top)=>{const p=P[n.i];n.top=top;n.x=x;n.w0=w
+   if(yr){const y=p.y?py(p.y):null;n.guess=y==null;n.bot=Math.max(top+5,y??top+(H-T-B)*30/years)}else n.bot=py(gen(n)+1)
+   let at=x;const K=kids(n),sum=K.reduce((s,k)=>s+size(k),0);for(const k of K){const kw=w*size(k)/Math.max(sum,size(n));lay(k,at,kw,n.bot);at+=kw}}
+  // From a later generation on, every ancestor of that generation starts a column of their own.
+  {const sum=tops.reduce((s,n)=>s+size(n),0);let at=L;for(const n of tops){const w=(X-L)*size(n)/sum;lay(n,at,w,yr?py(y0):py(lo));at+=w}}
   gutter()
-  for(const n of all){const p=P[n.i],gap=n.w0>5?1:n.w0>2.4?.5:0,hh=n.bot-n.top-(n.bot-n.top>8?1:0),fam=st.root===VIEW.root&&n.d+base<2?4:p.l>=0&&p.l<4?p.l:4,end=n.ok&&lineEnd(p)
+  let faded=0;for(const n of shown){const p=P[n.i],gap=n.w0>5?1:n.w0>2.4?.5:0,hh=n.bot-n.top-(n.bot-n.top>8?1:0),fam=st.root===VIEW.root&&n.d+base<2?4:p.l>=0&&p.l<4?p.l:4,end=n.ok&&lineEnd(p)
    const e=put('rect',{x:n.x.toFixed(2),y:n.top.toFixed(2),width:Math.max(.6,n.w0-gap).toFixed(2),height:Math.max(1,hh).toFixed(2),class:[n.ok?'':'un',!n.ok&&n.w0<4?'thin':'',n.dup?'dup':''].filter(Boolean).join(' '),'data-p':n.i});e._ln=n;e.style.setProperty('--c',!n.d&&st.root===VIEW.root?'var(--fjord)':`var(--f${fam})`);if(n.ok)e.style.fillOpacity=n.d%2?1:.84
    // A dashed outline turns to a squiggle on a sliver, so a narrow lead is one dashed stroke.
    if(!n.ok&&n.w0<4){const x=(n.x+n.w0/2).toFixed(2);put('path',{d:`M${x} ${n.top.toFixed(2)}V${(n.bot-1).toFixed(2)}`,class:'thinl'+(n.dup?' dup':''),'stroke-width':Math.max(1,Math.min(2.5,n.w0-.4)).toFixed(2)})}
    if(end)put('rect',{x:n.x.toFixed(2),y:(n.bot-4).toFixed(2),width:Math.max(.6,n.w0-gap).toFixed(2),height:4,class:'cap'+(lineLead(p)?' go':'')+(n.dup?' dup':'')})
-   if(n.w0>42&&hh>15&&n.ok){const cap=Math.floor((n.w0-8)/7),w=p.n.split(' ').filter((x,k)=>k||!/\.$/.test(x)),t=p.n.length<=cap?p.n:w[0].length<=cap?w[0]:'';if(t)put('text',{x:n.x+(n.w0-gap)/2,y:n.top+Math.min(hh/2,22)+5,class:'nm'+(n.dup?' dup':'')},t)}}
-  const gy=yr?py(GOAL_Y):(py(GOAL_G)+py(GOAL_G+1))/2;if(yr||GOAL_G>=base){put('path',{d:`M${L} ${gy}H${W}`,class:'goal'});put('text',{x:L-9,y:gy+5,class:'ax on'},yr?GOAL_Y:GOAL_G);const s=yr?`Goal: generation ${GOAL}, about ${GOAL_Y}`:'Goal: generation '+GOAL;put('rect',{x:L+8,y:gy-13,width:s.length*7.7+16,height:26,rx:13,class:'gb'});put('text',{x:L+16+s.length*7.7/2,y:gy+5,class:'gt'},s)}
+   // The last row shown: a block with more behind it fades out below, in its own colour. Only a line that truly stops keeps the solid bar.
+   if(to&&gen(n)===to&&n.kids.length){faded++;put('rect',{x:n.x.toFixed(2),y:(n.top+Math.max(1,hh)).toFixed(2),width:Math.max(.6,n.w0-gap).toFixed(2),height:FH,class:'dg-fade'+(n.dup?' dup':'')}).style.fill=`url(#dg-f${!n.ok||end?'u':fam})`}
+   if(hh>15&&n.ok){const w=p.n.split(' ').filter((x,k)=>k||!/\.$/.test(x)),fit=c=>p.n.length<=c?p.n:w[0].length<=c?w[0]:'',t=n.w0>42?fit(Math.floor((n.w0-8)/7)):'',cx=n.x+(n.w0-gap)/2,d=dates(p)
+    if(t){const y=n.top+Math.min(hh/2,22)+5;put('text',{x:cx,y,class:'nm'+(n.dup?' dup':'')},t);if(hh>=46&&d&&d.length*6.4+8<n.w0)put('text',{x:cx,y:y+17,class:'nm dg-sub'+(n.dup?' dup':'')},d)}
+    // A tall, narrow block has room for the name written downwards.
+    else if(n.w0>=15&&hh>=40){const room=hh-12,cut=()=>{let k=w[0].length;while(--k>2&&wide(w[0].slice(0,k)+'…')>room);return k>2?w[0].slice(0,k)+'…':''},v=wide(p.n)<=room?p.n:wide(w[0])<=room?w[0]:cut();if(v)put('text',{transform:`translate(${(cx-4.5).toFixed(1)} ${(n.top+7).toFixed(1)}) rotate(90)`,class:'nm dg-down'+(n.dup?' dup':'')},v)}}}
+  const gy=yr?py(GOAL_Y):(py(GOAL_G)+py(GOAL_G+1))/2;if(!to&&(yr||GOAL_G>=lo)){put('path',{d:`M${L} ${gy}H${W}`,class:'goal'});put('text',{x:L-9,y:gy+5,class:'ax on'},yr?GOAL_Y:GOAL_G);const s=yr?`Goal: generation ${GOAL}, about ${GOAL_Y}`:'Goal: generation '+GOAL;put('rect',{x:L+8,y:gy-13,width:s.length*7.7+16,height:26,rx:13,class:'gb'});put('text',{x:L+16+s.length*7.7/2,y:gy+5,class:'gt'},s)}
   const hit=e=>e.target._ln,mid=n=>[n.x+Math.max(.6,n.w0)/2,(n.top+n.bot)/2],ties=document.createElementNS(ns,'g');ties.setAttribute('class','ties');svg.append(ties);let on=null,touch=false
   const el=(t,a)=>{const e=document.createElementNS(ns,t);for(const k in a)e.setAttribute(k,a[k]);ties.append(e)}
   // Joins every place the same person is drawn, so the other line can be seen as well as read.
@@ -917,17 +953,26 @@ routes.depth=async id=>{
    if(n.dup){const m=n.main;let t=n;while(t.from&&t.from.dup)t=t.from;const k=(m.also||[]).length-1
     return [h('span.tt','Connected to '+line(n,m)+'.'),h('span','Here on '+line(m,n)+'.'),t!==n?h('span','The two lines meet at '+nm(t.i)+'.'):'',h('span',(k>0?`Drawn ${k+2} times in all. `:'')+'Counted once.')]}
    const also=n.also?h('span.tt',`Also on ${n.also.length===1?line(n,n.also[0]):n.also.length+' other lines'}.`):''
-   return [!n.ok?h('span','Not certain: '+RATING[n.r<2?3:n.r]+(n.r<2?' or Lead lower on this line':'')+'. This lead reaches generation '+leadReach(n)+'.'):unknownOk(n.i)?h('span','Where this person came from is accepted as unknown for now.'):lineEnd(p)?h('span','This line ends here.'+(lineLead(p)?' A lead goes further.':'')):'',also]}
+   return [!n.ok?h('span','Not certain: '+RATING[n.r<2?3:n.r]+(n.r<2?' or Lead lower on this line':'')+'. This lead reaches generation '+leadReach(n)+'.'):unknownOk(n.i)?h('span','Where this person came from is accepted as unknown for now.'):lineEnd(p)?h('span','This line stops here.'+(lineLead(p)?' A possible parent is named, not proven yet.':'')):'',also,to&&gen(n)===to&&n.kids.length?h('span.tt','More is held behind this block. Raise the generations to see it.'):'']}
   const show=(e,n)=>{const p=P[n.i],v=n.i===364||!n.from?'':vtext(n.i,n.r);join(n);tip(e,h('b',p.n),h('span',[dates(p)||(p.x&&n.i!==VIEW.root?'Living':n.i===364?'':'Dates unknown'),p.h].filter(Boolean).join(', ')),h('span',n.d+base?'Generation '+(n.d+base):''),v?h('span.tv',v):'',...more(n),touch?h('span.tt','Tap again to open.'):'')}
   const off=()=>{tip();join(null)}
   svg.addEventListener('pointerdown',e=>{touch=e.pointerType==='touch'})
   svg.addEventListener('mousemove',e=>{if(touch)return;const n=hit(e);n?show(e,n):off()})
   svg.addEventListener('mouseleave',()=>{if(!touch)off()})
   // On a phone the first tap explains a block and the second opens it.
-  svg.addEventListener('click',e=>{const n=hit(e);if(!n)return off();if(touch&&on!==n)return show(e,n);off();location.hash=n.i===st.root||!n.kids.length?'#person-'+n.i:'#depth-'+n.i})
-  chart.replaceChildren(svg)}
- const seg=h('div.seg',{role:'group','aria-label':'Measure'},[['gen','By generation'],['year','By year']].map(([k,t])=>h('button',{type:'button','aria-pressed':String(st.by===k),onclick:e=>{st.by=k;for(const b of seg.children)b.setAttribute('aria-pressed',b===e.currentTarget);note();draw()}},t)))
- const cap=h('p.soft.small');const note=()=>{cap.textContent=st.by==='year'?'Each block runs down to that person’s first known year. Where no year is known, the block allows 30 years. The figures on the right show how many of the lines reach each year.':'Each row is one generation. Wider blocks have more lines behind them. The figures on the right show how much of each generation is filled in, and when those people were born. The dark line marks the last generation with no place left to find.'};note()
+  svg.addEventListener('click',e=>{const g=e.target.getAttribute?.('data-g');if(g)return choose(+g,true);{const bx=svg.getBoundingClientRect(),gf=lo+Math.floor((e.clientY-bx.top-T)/rowH);if(!yr&&e.clientX-bx.left>X&&gf>=lo&&gf<=last&&RV.some(r=>r.g===gf))return focus(gf)}const n=hit(e);if(!n)return off();if(touch&&on!==n)return show(e,n);off();location.hash=n.i===st.root||!n.kids.length?'#person-'+n.i:'#depth-'+n.i})
+  if(!yr)put('rect',{x:X,y:T,width:G,height:H-T-B,class:'wb-hit'}).append(Object.assign(document.createElementNS(ns,'title'),{textContent:'Show this generation on its own'}));chart.replaceChildren(svg);note({to,from,faded,cut:from?new Set(all.filter(n=>n.ok&&gen(n)<from&&lineEnd(P[n.i])).map(n=>n.i)).size:0})}
+ const seg=h('div.seg',{role:'group','aria-label':'Measure'},[['gen','By generation'],['year','By year']].map(([k,t])=>h('button',{type:'button','aria-pressed':String(st.by===k),onclick:e=>{st.by=k;for(const b of seg.children)b.setAttribute('aria-pressed',b===e.currentTarget);draw()}},t)))
+ const fbar=h('div.wb-fbar');const cap=h('p.soft.small',{style:'max-width:100ch'});const note=({to,from,faded,cut,seat}={})=>{focusBar();if(seat!=null){cap.textContent=seat;return}cap.textContent=(st.by==='year'?'Each block runs down to that person’s first known year. Where no year is known, the block allows 30 years. The figures on the right show how many of the lines reach each year.':'Each row is one generation. Wider blocks have more lines behind them. The figures on the right show how much of each generation is filled in, and when those people were born. The thin line across the whole chart marks the last generation with no place left to find. Choose a generation number on the left to list the people in it.')
+  +(to&&from?from===to?` Only generation ${to} is shown.`:` Only generations ${from} to ${to} are shown.`:to?` Only the generations up to ${to} are shown.`:from?` Only generation ${from} and the ones behind it are shown.`:'')
+  +(faded?` ${num(faded)} ${faded===1?'block fades':'blocks fade'} out at the bottom. The record holds more behind ${faded===1?'it':'them'}, so raise the generations to see it.`:to&&faded===0?' No line in the last row goes further back.':'')
+  +(cut?` ${num(cut)} ${cut===1?'line stops':'lines stop'} before generation ${from}, so ${cut===1?'it is':'they are'} not in this picture.`:'')}
+ // The two generation choices. Each list offers only what fits the other, so the run can never be empty.
+ const gsel=(id,label,k)=>h('select',{id,'aria-label':label,onchange:e=>{st[k]=+e.target.value;opts();draw()}}),sFrom=gsel('dg-from','First generation shown','from'),sTo=gsel('dg-to','Last generation shown','to')
+ const opts=()=>{const {to,from}=lim(),o=(v,t,on)=>h('option',{value:v,selected:on},t),run=(a,b)=>Array.from({length:Math.max(0,b-a+1)},(x,k)=>k+a)
+  sTo.replaceChildren(...run(Math.max(base0+1,from),deepAll-1).map(g=>o(g,'Up to generation '+g,g===to)),o(0,'Every generation',!to));sTo.value=to
+  sFrom.replaceChildren(o(0,'From the start',!from),...run(base0+2,to||deepAll).map(g=>o(g,'From generation '+g,g===from)));sFrom.value=from
+  sTo.hidden=deepAll-base0<3;sFrom.hidden=deepAll-base0<4};opts()
  const leadReach=n=>{let m=n.d;const walk=k=>{for(const c of k.kids){if(c.d>m)m=c.d;walk(c)}};walk(n);return m+(P[st.root].g||0)};
  const far=(root)=>{const a=[...lineage(root).values()].filter(n=>n.i!==root).map(n=>({p:P[n.i],g:n.d+(P[root].g||0)})),e=a.filter(x=>x.p.y).sort((x,y)=>x.p.y-y.p.y)[0];return {n:a.length,g:Math.max(P[root].g,...a.map(x=>x.g)),e,ends:a.filter(x=>lineEnd(x.p)).length+(lineEnd(P[root])?1:0)}}
  const KIN=['','Parents','Grandparents','Great-grandparents'],kinOf=g=>KIN[g]||(g-2)+(['th','st','nd','rd'][(g-2)%10>3||(g-2)%100>10&&(g-2)%100<14?0:(g-2)%10])+' great-grandparents'
@@ -937,8 +982,7 @@ routes.depth=async id=>{
   let k=0;while(R[k]&&R[k].state==='full')k++
   const done=R[k-1],nx=R[k],gen=r=>'Generation '+(r.d+base),yrs=r=>r.ys.length?` (born ${span(r).replace('–',' to ')})`:''
   const say=[done?h('b',`Complete through generation ${done.d+base}${yrs(done)}.`):'',done&&nx?' ':'',nx?nx.state==='aside'?[`${gen(nx)}${yrs(nx)} has ${nx.found} of ${nx.all}, and the rest is accepted as unknown for now: `,...parentsOf(nx),'.']:`${gen(nx)}${yrs(nx)} has ${nx.found} of ${nx.all}.`:'',R[k+1]&&nx.state==='aside'?` ${gen(R[k+1])}${yrs(R[k+1])} has ${R[k+1].found} of ${R[k+1].all}.`:'']
-  return h('div.gdone',h('p.lede',say.flat()),h('details',h('summary','Generation by generation'),h('div',h('p.soft.small',{style:'max-width:70ch'},'Each generation back has twice as many places as the one before. Only parents rated Found in records or Probable fill a place. An ancestor who is on two lines fills two places. The years are birth years, where one is known.'),
-   h('table.tbl.gtbl',h('thead',h('tr',['Generation','Found','Born','Still to find'].map(t=>h('th',t)))),h('tbody',R.map(r=>h('tr'+(r.state?'.ok':''),h('td',h('b',String(r.d+base)),h('small',kinOf(r.d+base))),h('td',h('span.gbar',{'aria-hidden':'true'},h('i',{style:`width:${Math.max(.8,r.found/r.all*100)}%`})),`${r.found.toLocaleString('en-US')} of ${r.all.toLocaleString('en-US')}`),h('td',span(r)||(r.live?'Living':'Unknown')),h('td',r.state==='full'?'None, complete':r.state==='aside'?`None for now, ${r.aside} accepted as unknown`:r.left.toLocaleString('en-US')+(r.aside?`, and ${r.aside} accepted as unknown`:''))))))))) }
+  return h('div.gdone',h('p.lede',say.flat()))}
  function branches(){const R=whole.map(n=>P[n.i]).filter(p=>p.g===3).sort((a,b)=>a.l-b.l||a.n.localeCompare(b.n));table.replaceChildren(h('table.tbl.stack',h('thead',h('tr',['Great-grandparent','Family','Ancestors found','Deepest generation','Oldest first known year','Lines that stop'].map(t=>h('th',t)))),h('tbody',R.map(p=>{const f=far(p.i);return h('tr',h('td',h('a',{href:'#depth-'+p.i},p.n)),h('td',h('span.dot',{style:color(p)}),LINE[p.l]),h('td',String(f.n),h('span.ph',' ancestors found')),h('td',h('b',String(f.g)),h('span.ph',' generations deep')),h('td',f.e?[String(f.e.p.y),' ',h('a.soft.small',{href:'#person-'+f.e.p.i},f.e.p.n)]:'Unknown'),h('td',String(f.ends),h('span.ph',' lines that stop')))}))))}
  function rows(){
   const pool=(st.k==='one'?one:st.k==='lead'?ends.filter(lineLead):ends).filter(p=>inL(p.i,st.l)&&(st.root===VIEW.root||inBranch(p)))
@@ -946,14 +990,118 @@ routes.depth=async id=>{
   const plan=p=>{const o=next.get(p.i);if(st.k!=='one'&&o)return [h('span.small',`${o.length>1?'Leads':'Lead'}: `),o.map((x,n)=>[n?', ':'',h('a',{href:'#person-'+x.p},P[x.p].n)])];if(st.k==='one')return ['Known: ',settled(p).map(([a])=>h('a',{href:'#person-'+a},P[a].n)),o&&[', lead for the other: ',h('a',{href:'#person-'+o[0].p},P[o[0].p].n)]];return h('span.soft','No parent named in the record yet')}
   list.replaceChildren(h('p.soft',{role:'status',style:'margin:14px 0'},pool.length+(st.k==='one'?' people with one parent still missing':pool.length===1?' line end':' line ends')+(st.root===VIEW.root?'':' behind '+P[st.root].n)),pool.length?h('table.tbl.stack',h('thead',h('tr',['Ancestor','Generation','First known year','Place',st.k==='one'?'Parents':'What lies beyond'].map(t=>h('th',t)))),h('tbody',pool.slice(0,st.n).map(p=>h('tr',h('td',plink(p.i)),h('td',h('span.ph','Generation '),String(p.g)),h('td',h('span.ph','First known year '),p.y?String(p.y):'unknown'),h('td',p.h||''),h('td',plan(p)))))):h('p.lede','None here.'),pool.length>st.n?h('p',{style:'margin-top:20px'},h('button.btn',{type:'button',onclick:()=>{st.n+=80;rows()}},'Show more')):'')}
  const sel=(id,k,label,o)=>h('select',{id,'aria-label':label,onchange:e=>{st[k]=isNaN(+e.target.value)?e.target.value:+e.target.value;st.n=40;rows()}},o.map(([v,t])=>h('option',{value:v,selected:st[k]===v},t)))
+ // One row for each generation, and under the chosen row the people of that generation, grouped by what is still missing.
+ const kind=a=>P[a].w==='m'?'father':P[a].w==='f'?'mother':'parent',who=i=>h('a',{href:'#person-'+i},P[i].n),yrs=r=>r.ys.length?r.ys[0]===r.ys.at(-1)?String(r.ys[0]):r.ys[0]+' to '+r.ys.at(-1):''
+ const gapSay=x=>{const n=firstName(x.i),p=P[x.i],miss=x.half?({f:'father',m:'mother'})[P[x.have].w]||'other parent':'parents',why=Object.values(p.nk||{})[0]
+  if(x.why==='poss'){const a=x.poss.map(u=>u[0]),one=a.length===1,k=kind(a[0])
+   return [one?`A possible ${k} of ${n} is named: `:`Possible ${x.half?miss+'s':'parents'} of ${n} are named: `,a.flatMap((i,j)=>[j?' and ':'',who(i)]),'. Not proven yet.',one&&!x.half&&k!=='parent'?` The ${k==='father'?'mother':'father'} is not named yet.`:'']}
+  if(x.why==='ok')return `The ${miss} of ${n} ${x.half?'is':'are'} accepted as unknown for now.`+(why?' '+why+(/[.!?]$/.test(why)?'':'.'):'')
+  return `The ${miss} of ${n} ${x.half?'is':'are'} not named yet.`}
+ const maybeSay=n=>n.r>1?[`Possible ${kind(n.i)} of `,who(n.from.i),'. Not proven yet.']:[`Named as the ${kind(n.i)} of `,who(n.from.i),', who is a possible ancestor, not proven yet.']
+ const byLine=(a,b)=>P[a].l-P[b].l||P[a].n.localeCompare(P[b].n),ORDER={poss:0,new:1,none:1,ok:2},byWhy=(a,b)=>ORDER[a.why]-ORDER[b.why]||byLine(a.i,b.i)
+ const some=(items,n=8)=>{const box=plist(items.slice(0,n));return [box,items.length>n?h('p',{style:'margin:10px 0 4px'},h('button.btn',{type:'button',onclick:e=>{box.append(...items.slice(n).map(x=>h('li',x)));e.currentTarget.parentNode.remove()}},`Show all ${num(items.length)}`)):'']}
+ const group=(title,items,open,lead)=>items.length?h('details.dg-grp',{open},h('summary',title,h('span.dg-n',num(items.length))),lead?h('p.soft.small',lead):'',some(items)):''
+ const tell=(i,say)=>[plink(i),h('p.small.dg-say',say)],count=(a,k)=>a.filter(x=>k.includes(x.why)).length
+ const reasons=a=>[[count(a,['poss']),'with a possible parent named'],[count(a,['none','new']),'with no parent named'],[count(a,['ok']),'accepted as unknown']].filter(x=>x[0]).map(x=>num(x[0])+' '+x[1]).join(', ')
+ const panel=r=>{const prev=RV.find(x=>x.g===r.g-1),next=RV.find(x=>x.g===r.g+1),are=v=>v===1?'is':'are',cut=r.g>base0&&r.g<deepAll
+  return h('div.dg-panel',h('h3',`Generation ${r.g}`+(kinOf(r.g)?', the '+kinOf(r.g).toLowerCase():'')),
+   h('p',`This generation has ${num(r.all)} ${r.all===1?'place':'places'}. `,r.found===r.all?(r.all===1?'It is filled by an ancestor':'All are filled by ancestors')+' found in records or probable':`${num(r.found)} ${are(r.found)} filled by ancestors found in records or probable`,r.who.size<r.found?` (${num(r.who.size)} people, because some are on more than one line)`:'','.',r.poss?` ${num(r.poss)} more ${r.poss===1?'holds':'hold'} a possible ancestor, not proven yet.`:'',r.empty?` ${num(r.empty)} ${r.empty===1?'has':'have'} nobody named`+(r.aside?r.left?`, and ${num(r.aside)} of those ${are(r.aside)} accepted as unknown for now`:', accepted as unknown for now':'')+'.':'',
+    r.empty&&prev&&r.near?r.near===r.empty?(r.empty===1?' It is':' Each is')+` a missing parent of someone in generation ${prev.g}.`:` Of those ${num(r.empty)}, ${num(r.near)} ${are(r.near)} a missing parent of someone in generation ${prev.g}. The rest lie behind lines that stop earlier.`:''),
+   h('div.row.dg-acts',h('button.btn',{type:'button',onclick:()=>{focus(r.g,1);crumb.scrollIntoView({block:'start',behavior:'smooth'})}},'Show only generation '+r.g+' on the chart'),prev&&h('button.btn',{type:'button',onclick:()=>choose(prev.g,true)},'Generation '+prev.g),next&&h('button.btn',{type:'button',onclick:()=>choose(next.g,true)},'Generation '+next.g),cut&&h('button.btn',{type:'button',onclick:()=>{st.to=r.g;if(st.from>r.g)st.from=0;opts();draw();crumb.scrollIntoView({block:'start',behavior:'smooth'})}},'Show the chart up to generation '+r.g)),
+   group('The line stops here',r.stop.slice().sort(byWhy).map(work),true,reasons(r.stop)+'.'),
+   group('One parent is missing',r.half.slice().sort(byWhy).map(work),true,reasons(r.half).replace(/parent named/g,'one named')+'.'),
+   group('Possible only, not proven yet',[...r.maybe.values()].sort((a,b)=>byLine(a.i,b.i)).map(n=>[plink(n.i,'',n.r>1?n.r:null),h('p.small.dg-say',maybeSay(n))]),true,['Each of these waits for proof. The next step for every one is on the page ',h('a',{href:'#progress'},'Links to settle'),'.']),
+   group('Found, with both parents known',r.both.slice().sort(byLine).map(i=>plink(i)),false),
+   '')}
+ const sbody=h('tbody'),cells=r=>{const on=st.g===r.g,pc=v=>(v/r.all*100),bar=h('span.dg-bar',{'aria-hidden':'true'},[['f',r.found],['p',r.poss],['a',r.aside]].map(([c,v])=>v?h('i.'+c,{style:`width:${Math.max(1.5,pc(v)).toFixed(2)}%`}):''))
+  return h('tr'+(on?'.dg-on':'')+(!r.left?'.dg-full':''),{'data-g':r.g},
+   h('td',h('button.dg-g',{type:'button','aria-expanded':String(on),'aria-label':`Generation ${r.g}${kinOf(r.g)?', '+kinOf(r.g):''}. ${on?'Hide':'List'} the people`,onclick:()=>choose(on?0:r.g)},h('b',String(r.g)),h('span',kinOf(r.g)||'The start of this line'))),
+   h('td.dg-w',num(r.all)),
+   h('td',bar,r.found===r.all?'All '+num(r.all):num(r.found),h('span.ph',r.found===r.all?(r.all===1?' place found':' places found'):` of ${num(r.all)} places found`),r.who.size<r.found?h('small',`${num(r.who.size)} people`):''),
+   h('td'+(r.poss?'':'.dg-z'),r.poss?[num(r.poss),h('span.ph',' possible, not proven yet')]:h('span.soft','None')),
+   h('td'+(r.empty?'':'.dg-z'),r.empty?[num(r.empty),h('span.ph',' with nobody named'),r.aside?h('small',r.left?`${num(r.aside)} accepted as unknown`:'Accepted as unknown for now'):'']:h('span.soft','None')),
+   h('td'+(r.gaps.length?'':'.dg-z'),r.stop.length?[num(r.stop.length),h('span.ph',r.stop.length===1?' line stops here':' lines stop here'),h('small',reasons(r.stop))]:r.half.length?'':h('span.soft','None'),r.half.length?h(r.stop.length?'small':'span',`${num(r.half.length)} ${r.stop.length?'more ':''}${r.half.length===1?'has':'have'} one parent missing`):''),
+   h('td'+(r.ys.length?'':'.dg-z'),r.ys.length?[h('span.ph','First known years: '),yrs(r)]:h('span.soft','Not known')))}
+ const paint=()=>sbody.replaceChildren(...RV.flatMap(r=>[cells(r),st.g===r.g?h('tr.dg-open',h('td',{colspan:7},panel(r))):null]).filter(Boolean))
+ // Opens one generation in the table, and marks its number on the chart.
+ function choose(g,go){st.g=g;paint();for(const e of chart.querySelectorAll('.dg-ax'))e.classList.toggle('on',+e.getAttribute('data-ax')===g);if(go&&g)sbody.querySelector('.dg-on')?.scrollIntoView({block:'start',behavior:'smooth'})}
+
+ // ---- The research workbench. One list of everything still open, what has been tried on each, and what changed lately.
+ const day=d=>new Date(d+'T12:00').toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'})
+ const tried=i=>(notes.get(i)||[]).filter(e=>!(typeof DNANOTE!=='undefined'&&DNANOTE.test(e.n||'')))
+ const triedSay=i=>{const a=tried(i),last=a.map(e=>e.d).filter(Boolean).sort().at(-1);return a.length?`${num(a.length)} research ${a.length===1?'note names':'notes name'} ${firstName(i)}${last?', the latest on '+day(last):''}.`:`No research note names ${firstName(i)} yet.`}
+ const stateOf=x=>x.why==='poss'?x.poss.some(u=>u[1]===3)?'conflict':'poss':x.why==='ok'?'ok':tried(x.i).length?'none':'new'
+ // Opened on request: the checklist for this person, parents already ruled out, the open question, and the notes themselves.
+ const more=i=>{const box=h('div.wb-box',h('p.soft.small','One moment.'));return h('details.wb-more',{ontoggle:async e=>{if(!e.currentTarget.open||box.dataset.done)return;box.dataset.done=1
+   const [d,card]=await Promise.all([detail(i),window.researchCard?researchCard(i,{journal:1}).catch(()=>null):null]),a=tried(i).slice().sort((x,y)=>(y.d||'').localeCompare(x.d||'')||y.s-x.s),first=firstName(i),ul=h('ul.jr',a.slice(0,3).map(entry))
+   box.replaceChildren(card||'',
+    (d.no||[]).length?h('div.wb-part',h('h4','Already ruled out as a parent'),d.no.filter(c=>P[c.p]).map(c=>h('p',h('a',{href:'#person-'+c.p},P[c.p].n),'. ',c.t))):'',
+    (d.ask||[]).filter(q=>P[q.p]).length?h('div.wb-part',h('h4','The open question'),d.ask.filter(q=>P[q.p]).map(q=>h('p',h('b','Is ',h('a',{href:'#person-'+q.p},P[q.p].n),' the parent? '),q.why?step(q.why):'',q.next?[h('span.soft',' Next step: '),step(q.next)]:''))):'',
+    h('div.wb-part',h('h4',a.length?`Research notes that name ${first}, newest first`:'Research notes'),a.length?[ul,a.length>3?h('p',h('button.btn',{type:'button',onclick:e=>{ul.append(...a.slice(3).map(entry));e.currentTarget.parentNode.remove()}},`Show all ${num(a.length)} notes`)):'']:h('p.soft',`No research note names ${first} yet. That does not prove nobody has looked, only that nothing was written down here.`)))}},h('summary','What is known and what has been tried'),box)}
+ const work=x=>[plink(x.i),h('p.small.dg-say',gapSay(x),' ',triedSay(x.i)),more(x.i)]
+ const STATES=[['open','Everything open'],['conflict','Records disagree'],['poss','Possible parent named'],['new','No research note yet'],['none','Notes on file, no parent yet'],['ok','Accepted as unknown']],RANK={conflict:0,poss:0,new:1,none:2,ok:3}
+ const items=(()=>{const seen=new Map;for(const r of RV)for(const x of r.gaps)if(!seen.has(x.i))seen.set(x.i,{...x,g:r.g,k:stateOf(x)});return [...seen.values()].sort((a,b)=>a.g-b.g||RANK[a.k]-RANK[b.k]||byLine(a.i,b.i))})()
+ const wl=h('div.wb-list'),wchips=h('div.chips.wb-chips')
+ function worklist(){const {to,from}=lim(),lo=from||base0,hi=to||deepAll,inRun=items.filter(x=>x.g>=lo&&x.g<=hi),count=k=>inRun.filter(x=>k==='open'?x.k!=='ok':x.k===k).length
+  if(!count(st.w))st.w='open'
+  const pool=inRun.filter(x=>st.w==='open'?x.k!=='ok':x.k===st.w),byGen=new Map;for(const x of pool.slice(0,st.wn))byGen.has(x.g)?byGen.get(x.g).push(x):byGen.set(x.g,[x])
+  wchips.replaceChildren(...STATES.filter(([k])=>k==='open'||count(k)).map(([k,t])=>h('button.chip',{type:'button','aria-pressed':String(st.w===k),onclick:()=>{st.w=k;st.wn=10;worklist()}},t,h('small',num(count(k))))))
+  wl.replaceChildren(h('p.soft',{role:'status',style:'margin:14px 0 4px'},pool.length?`${num(pool.length)} ${pool.length===1?'person':'people'}`+(to||from?lo===hi?` in generation ${lo}`:` in generations ${lo} to ${hi}`:'')+(st.root===VIEW.root?'':' behind '+P[st.root].n)+'.':'Nobody here.',to||from?[' ',h('button.fmore',{type:'button',onclick:()=>focus(0)},'List every generation')]:''),
+   ...[...byGen].map(([g,a])=>h('div.wb-gen',h('h3',h('button.fmore',{type:'button',onclick:()=>choose(g,true)},'Generation '+g),kinOf(g)?h('span.soft',', '+kinOf(g).toLowerCase()):''),plist(a.map(work)))),
+   pool.length>st.wn?h('p',{style:'margin-top:18px'},h('button.btn',{type:'button',onclick:()=>{st.wn+=20;worklist()}},`Show 20 more of ${num(pool.length-st.wn)}`)):'')}
+ // One generation on its own: every place in it, in tree order, with the places nobody fills drawn as blanks.
+ function seats(g,top,W,phone){const slots=[]
+  for(const n of top.all)if(n.d+base0===g-1){for(const k of n.kids)slots.push({n:k});const miss=Math.max(0,2-n.kids.length),one=miss===1&&n.kids[0]
+   for(let k=0;k<miss;k++)slots.push({of:n,aside:unknownOk(n.i)||!!P[n.i].nk,role:one?({m:'Mother',f:'Father'})[P[one.i].w]||'Other parent':'Parent'})}
+  const all=2**(g-base0),far=all-slots.length,per0=Math.max(1,Math.floor(W/(phone?21:19))),rowsN=Math.ceil(slots.length/per0),per=Math.ceil(slots.length/rowsN),tall=W/per<96,hh=tall?Math.round(Math.max(phone?136:128,Math.min(300,(phone?460:560)/rowsN))):64
+  const cell=s=>{if(s.of){const c=P[s.of.i];return h('a.wb-seat.blank'+(s.aside?'.aside':''),{href:'#person-'+c.i,title:`${s.role} of ${c.n}: ${s.aside?'accepted as unknown for now':'not named yet'}. ${triedSay(c.i)}`},h('span',`${c.n}’s ${s.role.toLowerCase()}`))}
+   const k=s.n,p=P[k.i],fam=p.l>=0&&p.l<4?p.l:4,end=k.ok&&lineEnd(p),lead=end&&lineLead(p),d=dates(p)
+   return h('a.wb-seat'+(k.ok?'':'.un')+(k.dup?'.dup':'')+(end?lead?'.end.go':'.end':k.kids.length?'.on':''),{href:'#person-'+p.i,style:`--c:var(--f${fam})`,title:`${p.n}${d?', '+d:''}. ${!k.ok?'Possible, not proven yet.':end?lead?'The line stops here, but a possible parent is named.':'The line stops here.':k.kids.length?'More is held behind this person.':''}${k.dup?' Also on another line, counted once.':''}`},h('span',p.n))}
+  chart.replaceChildren(h('div.wb-seats'+(tall?'.tall':''),{style:`grid-template-columns:repeat(${per},minmax(0,1fr));--hh:${hh}px`,role:'group','aria-label':`The ${num(slots.length)} places of generation ${g} that are filled or have a child in generation ${g-1}`},slots.map(cell)),
+   h('p.small.wb-seatkey',h('span',h('i.blank'),'Nobody named yet'),slots.some(s=>s.aside)?h('span',h('i.blank.aside'),'Accepted as unknown for now'):''))
+  const blank=slots.filter(s=>s.of&&!s.aside).length
+  note({seat:`Every place in generation ${g}, in the order of the tree, with the father’s side first. ${num(slots.length-slots.filter(s=>s.of).length)} hold a person and ${num(blank)} ${blank===1?'is a blank':'are blanks'} with nobody named yet.${slots.some(s=>s.aside)?` ${num(slots.filter(s=>s.aside).length)} more ${slots.filter(s=>s.aside).length===1?'is':'are'} accepted as unknown for now.`:''} A blank is named for the child whose parent is missing.`+(far>0?` ${num(far)} more ${far===1?'place lies':'places lie'} behind lines that stop before generation ${g-1}, so ${far===1?'it is':'they are'} not drawn.`:'')+' Choose a person or a blank to open the page. The list under the chart shows the same generation.'})}
+
+ // One generation on its own, or back to the whole chart. The list below follows the chart.
+ const firstGap=(RV.find(r=>r.g>base0&&(r.left>0||r.gaps.some(x=>x.why!=='ok')))||{}).g||0
+ function focus(g,keep){const {to,from}=lim(),same=g&&!keep&&(from||base0)===g&&(to||deepAll)===g;if(!g||same){st.to=st.from=0}else{st.to=g<deepAll?g:0;st.from=g>base0+1?g:0}
+  opts();draw();st.wn=10;worklist();if(g&&!same&&RV.some(r=>r.g===g))choose(g)}
+ function focusBar(){const {to,from}=lim(),lo=from||base0,hi=to||deepAll,one=(to||from)&&lo===hi,gapsOn=firstGap&&!to&&from===firstGap&&firstGap>base0+1
+  const r=one&&RV.find(x=>x.g===hi),prev=r&&RV.find(x=>x.g===r.g-1),next=r&&RV.find(x=>x.g===r.g+1)
+  fbar.replaceChildren(...[firstGap>base0+1?h('button.chip',{type:'button','aria-pressed':String(!!gapsOn),onclick:()=>{if(gapsOn)st.from=0;else{st.from=firstGap;st.to=0}opts();draw();st.wn=10;worklist()}},'Only generations with gaps'):'',
+   r?[h('span.wb-now',h('b','Generation '+r.g+' on its own. '),r.found===r.all?`All ${num(r.all)} places are filled.`:`${num(r.found)} of ${num(r.all)} places are filled.`,r.gaps.length?` ${num(r.gaps.length)} ${r.gaps.length===1?'person needs':'people need'} a parent.`:''),prev&&h('button.btn',{type:'button',onclick:()=>focus(prev.g,1)},'Generation '+prev.g),next&&h('button.btn',{type:'button',onclick:()=>focus(next.g,1)},'Generation '+next.g)]:'',
+   to||from?h('button.btn',{type:'button',onclick:()=>focus(0)},'Whole chart'):st.by==='gen'?h('span.soft.small','Choose a row in the column on the right to see that generation on its own.'):''].flat().filter(Boolean))}
+ // What changed lately, read from the website's own history of the tree (trail.py).
+ const TD=(typeof TRAILD==='undefined'?[]:TRAILD).filter(x=>x.add.length||x.ok.length||x.shut.length||x.rated.length),chg=h('div')
+ function changes(){if(!TD.length)return '';st.since=TD.some(x=>x.d===st.since)?st.since:TD.at(-1).d
+  const scope=lineage(st.root,true),before=d=>{const k=TRAIL.findIndex(r=>r[0]===d);return k>0?TRAIL[k-1][0]:null}
+  const paint2=()=>{const D=TD.filter(x=>x.d>=st.since),uni=k=>[...new Set(D.flatMap(x=>x[k]))].filter(i=>scope.has(i)&&P[i]&&!P[i].x&&P[i].m==null)
+   const add=uni('add'),ok=uni('ok').filter(i=>P[i].b<2),shut=uni('shut').filter(i=>settled(P[i]).length),rated=D.flatMap(x=>x.rated).filter(([c,p])=>scope.has(c)&&P[p]&&P[c].u.some(u=>u[0]===p)).map(([c,p,was])=>[c,p,was,P[c].u.find(u=>u[0]===p)[1]]).filter(([,,was,now],k,a)=>was!==now&&a.findIndex(y=>y[0]===a[k][0]&&y[1]===a[k][1])===k)
+   const byG=new Map;for(const i of add){const g=P[i].g??(scope.get(i).d+base0);byG.has(g)?byG.get(g).push(i):byG.set(g,[i])}
+   const gens=[...byG].sort((a,b)=>a[0]-b[0]),tile=(n,t)=>h('div',h('b',num(n)),h('span',t)),grp=(title,n,body)=>n?h('details.dg-grp',h('summary',title,h('span.dg-n',num(n))),body):''
+   chg.replaceChildren(h('div.wb-tiles',tile(add.length,add.length===1?'person added to the tree':'people added to the tree'),tile(shut.length,shut.length===1?'line that stopped now goes further':'lines that stopped now go further'),tile(ok.length,ok.length===1?'possible ancestor now proven':'possible ancestors now proven'),tile(rated.length,rated.length===1?'link with a new rating':'links with a new rating')),
+    add.length||shut.length||ok.length||rated.length?'':h('p.soft','Nothing changed'+(st.root===VIEW.root?'':' behind '+P[st.root].n)+' in that time.'),
+    grp('Added, by generation',add.length,gens.map(([g,a])=>h('div.wb-gen',h('h3',h('button.fmore',{type:'button',onclick:()=>choose(g,true)},'Generation '+g),h('span.soft',`, ${num(a.length)} added`)),plist(a.sort(byLine).map(i=>plink(i,'',P[i].b>1?P[i].b:null)))))),
+    grp('Lines that stopped and now go further',shut.length,plist(shut.sort(byLine).map(i=>[plink(i),h('p.small.dg-say','Now has ',settled(P[i]).flatMap(([a],k)=>[k?' and ':'',who(a)]),' as '+(settled(P[i]).length>1?'parents':'a parent')+'.')]))),
+    grp('Possible ancestors now proven',ok.length,plist(ok.sort(byLine).map(i=>plink(i)))),
+    grp('Links with a new rating',rated.length,h('ul.jr',rated.map(([c,p,was,now])=>h('li',who(p),' as a parent of ',who(c),': ',RATING[was],' before, ',h('b',RATING[now]),' now.')))))}
+  paint2()
+  return h('section.band',{id:'wb-changes'},h('h2','What changed'),h('p.soft',{style:'margin:8px 0 14px;max-width:74ch'},`Read from this website’s own history of the tree, which starts on ${day(TRAIL[0][0])} and was last read on ${day(TRAIL.at(-1)[0])}. Only changes that still stand are counted`,st.root===VIEW.root?'.':`, and only behind ${P[st.root].n}.`),
+   h('div.row',h('select',{id:'wb-since','aria-label':'Changes since',onchange:e=>{st.since=e.target.value;paint2()}},TD.slice().reverse().map(x=>h('option',{value:x.d,selected:x.d===st.since},before(x.d)?'Since '+day(before(x.d)):'On '+day(x.d))))),chg)}
+ worklist()
+ paint()
  const R=P[st.root],here=far(st.root),swatch=(c,t)=>h('span',h('i.'+c),t),ro=new ResizeObserver(()=>draw());st.n=40
- crumb.append(seg,...(st.root===VIEW.root?[]:[h('a.btn',{href:'#depth'},'All lines'),...(cutWay(route(st.root))||[]).slice(1,-1).reverse().map(i=>h('a.who1',{href:'#depth-'+i,style:color(P[i])},P[i].n)),h('a.btn',{href:'#person-'+st.root},'Profile')]))
- rows();if(st.root===VIEW.root)branches()
+ crumb.append(seg,sFrom,sTo,...(st.root===VIEW.root?[]:[h('a.btn',{href:'#depth'},'All lines'),...(cutWay(route(st.root))||[]).slice(1,-1).reverse().map(i=>h('a.who1',{href:'#depth-'+i,style:color(P[i])},P[i].n)),h('a.btn',{href:'#person-'+st.root},'Profile')]))
+ if(st.root===VIEW.root)branches()
  return {leave:()=>ro.disconnect(),ready:()=>{draw();ro.observe(chart)},view:[h('section.band',h('div.split2',h('h1',st.root===VIEW.root?`The deepest ${VIEW.one!=null?VIEW.s+' ':''}line${VIEW.all||VIEW.one!=null?'':' on '+VIEW.s+'’s side'} goes back ${deep} generations`:`How far back ${R.n}’s line goes`)),
-   h('p.lede',st.root===VIEW.root?`The goal is generation ${GOAL}, for every line. At the pace of this tree, generation ${GOAL} was born around ${GOAL_Y}. The oldest ancestor with a known year is ${old.n}, ${dates(old)}. Generations are counted from Scott’s parents, so add one if Scott is counted as the first. ${ends.length} lines stop where no parent is known yet, and ${ends.filter(lineLead).length} of those have a lead to follow. The leads reach generation ${reach}.`:here.n?`${here.n} ancestors found. The deepest is generation ${here.g}${here.e?`, and the oldest first known year is ${here.e.p.y}`:''}. ${here.ends} ${here.ends===1?'line stops':'lines stop'} here.`:'No ancestors found yet.'),
-   h('div',{style:'margin:24px 0 12px'},crumb),chart,h('div.row.small.ikey',swatch('cap','Line stops here'),swatch('cap.go','Line stops here, but a possible parent is named'),swatch('un','Lead or conflict, not certain'),swatch('dup','Also appears on another line, counted once'),h('span',h('i.kdone'),'Every place above this line is filled'),h('span.soft','Choose a block to see only that branch.'),vkey()),cap,complete()),
-  st.root===VIEW.root?h('section.band.wash',h('h2',`The ${({2:'two',4:'four',8:'eight'})[2**(3-(P[VIEW.root].g||0))]} great-grandparent branches`),h('p.soft',{style:'margin:8px 0 14px;max-width:70ch'},'Some branches share ancestors because cousins married, so the counts overlap.'),table):'',
-  h('section.band',h('h2','Where the lines stop'),h('p.soft',{style:'margin-top:8px;max-width:70ch'},'The end of a line here means no parent has been found yet. It does not mean the books run out there.'),h('div.row',{style:'margin-top:16px'},sel('dk','k','Show',[['end','Every line end'],['lead','Ends with a lead beyond'],['one','One parent missing']]),st.root===VIEW.root?VIEW.lines.length>1&&sel('dl','l','Family line',lineOpts('All families')):'',sel('ds','s','Order',[['deep','Deepest first'],['near','Closest to Scott first'],['old','Oldest first'],['late','Most recent first']])),list)]}
+   h('p.lede',st.root===VIEW.root?`The goal is generation ${GOAL}, for every line. At the pace of this tree, generation ${GOAL} was born around ${GOAL_Y}. The oldest ancestor with a known year is ${old.n}, ${dates(old)}. Generations are counted from Scott’s parents, so add one if Scott is counted as the first. ${ends.length} lines stop where no parent is known yet, and ${ends.filter(lineLead).length} of those have a possible parent named, not proven yet. The possible lines reach generation ${reach}.`:here.n?`${here.n} ancestors found. The deepest is generation ${here.g}${here.e?`, and the oldest first known year is ${here.e.p.y}`:''}. ${here.ends} ${here.ends===1?'line stops':'lines stop'} here.`:'No ancestors found yet.'),
+   h('div',{style:'margin:24px 0 12px'},crumb),fbar,chart,h('div.row.small.ikey',swatch('cap','Line stops here'),swatch('cap.go','Line stops here, but a possible parent is named'),swatch('dg-fd','More behind this. Raise the generations.'),swatch('un','Lead or conflict, not certain'),swatch('dup','Also appears on another line, counted once'),h('span',h('i.kdone'),'Every place above this line is filled'),h('span.soft','Choose a block to see only that branch.'),vkey()),cap,complete()),
+  h('section.band',{id:'wb-work'},h('h2','Where to look next'),h('p.soft',{style:'margin:8px 0 16px;max-width:74ch'},'Everyone listed is a proven ancestor with a parent still to find. The nearest generation comes first. Within a generation, people with a possible parent already named come first, then people no research note names yet. Open a row to see what is known and what has been tried, so nothing is searched twice.'),wchips,wl,h('p.small.soft',{style:'margin-top:20px'},'The same people another way: ',h('a',{href:'#stops'},'grouped by parish and period'),', because one church book can answer for many of them, or ',h('a',{href:'#review'},'ancestor by ancestor'),', with the dates, sources and places each one still lacks.')),
+  h('section.band.wash',{id:'dg-status'},h('h2','Status by generation'),h('p.soft',{style:'margin-top:8px;max-width:74ch'},`Each generation back has twice as many places as the one before. A place counts as found only when every link down to ${firstName(st.root)} is rated Found in records or Probable. An ancestor who is on two lines fills two places, and is listed in each generation where they stand.`,st.root===VIEW.root?' To review the line of one ancestor, choose a block on the chart.':` Only the line of ${R.n} is counted here.`,' Choose a generation to list its people.'),
+   h('div.dg-scroll',h('table.tbl.stack.dg-tbl',h('thead',h('tr',['Generation','Places','Found','Possible only','Nobody named','Lines that stop here','First known years'].map(t=>h('th',t)))),sbody)),
+   h('p.soft.small.dg-key',h('span',h('i.f'),'Found in records or probable'),h('span',h('i.p'),'Possible, not proven yet'),h('span',h('i.a'),'Accepted as unknown for now'))),
+  changes(),
+  st.root===VIEW.root?h('section.band.wash',h('h2',`The ${({2:'two',4:'four',8:'eight'})[2**(3-(P[VIEW.root].g||0))]} great-grandparent branches`),h('p.soft',{style:'margin:8px 0 14px;max-width:70ch'},'Some branches share ancestors because cousins married, so the counts overlap.'),table):'']}
 }}
 
 ;
@@ -1911,7 +2059,9 @@ let only='';routes.search=async raw=>{
 ;
 // trail.js
 // Written by trail.py from the website history. Each row: day, ancestors held, found or probable, deepest generation, deepest proven generation, links found in records, all links.
-const TRAIL=[["2026-12-29",1548,1330,19,17,1176,1662],["2026-12-30",1548,1330,19,17,1176,1662],["2026-12-31",1567,1351,19,17,1192,1681],["2027-01-01",1624,1388,19,17,1198,1740]]
+const TRAIL=[["2026-12-29",1548,1330,19,17,1176,1662],["2026-12-30",1548,1330,19,17,1176,1662],["2026-12-31",1567,1351,19,17,1192,1681],["2027-01-01",1624,1352,19,17,1025,1740]]
+// One entry per day after the first: what changed since the day before.
+const TRAILD=[{"d":"2026-12-30","add":[],"ok":[],"out":0,"shut":[],"rated":[]},{"d":"2026-12-31","add":[2676,2677,2678,2679,2680,2681,2682,2683,2684,2685,2686,2687,2688,2703,2704,2705,2706,2707,2708],"ok":[1405,1411],"out":0,"shut":[97,956,1413,1483,1967,2013],"rated":[[329,2583,1,0],[1211,1218,1,0],[1402,1405,2,1],[1408,1411,2,0],[1481,1484,1,0],[1751,1898,1,0],[1853,1860,1,0],[1853,1888,1,0]]},{"d":"2027-01-01","add":[831,832,833,834,835,836,837,838,839,840,841,842,1197,1198,1199,1200,1201,1202,1203,1204,1205,1206,1207,1208,2613,2709,2710,2711,2712,2713,2714,2715,2716,2717,2718,2719,2720,2723,2724,2725,2726,2727,2728,2729,2730,2735,2739,2740,2741,2742,2743,2744,2745,2746,2747,2748,2749,2750,2751,2752,2753,2754,2755,2756,2757,2758,2759,2760,2761,2762,2763,2764,2765,2766,2767,2768,2769,2770,2771,2772,2773,2774,2775,2776,2777,2778,2779,2780,2781],"ok":[],"out":32,"shut":[142,150,292,314,346,754,1606,1619,1633,1770,1772,1794,1965,1969,2555],"rated":[[14,136,0,1],[19,264,0,1],[29,69,0,1],[29,122,0,1],[39,1045,0,1],[39,1046,0,1],[43,269,0,1],[53,126,0,1],[55,265,0,1],[55,398,0,1],[65,1067,0,2],[69,208,0,1],[74,104,0,1],[74,230,0,1],[102,43,0,1],[119,591,0,1],[126,32,0,1],[126,405,0,1],[146,170,0,1],[149,58,0,1],[158,208,0,1],[166,82,0,1],[174,1193,0,2],[180,745,0,1],[180,1614,0,1],[188,754,0,1],[188,755,0,1],[194,24,0,1],[202,680,0,2],[205,847,0,2],[213,649,0,1],[274,47,0,1],[305,1355,0,1],[308,592,0,1],[308,593,0,1],[311,305,0,1],[312,307,0,1],[312,415,0,1],[320,324,0,1],[320,378,0,1],[324,102,0,1],[350,103,0,1],[350,273,0,1],[351,44,0,1],[353,1806,0,1],[353,1807,0,1],[354,1035,0,1],[363,1486,0,1],[379,749,0,1],[484,69,0,1],[484,122,0,1],[485,305,0,1],[486,1365,0,1],[486,1366,0,1],[487,488,0,1],[487,489,0,1],[505,508,0,1],[514,518,0,1],[520,522,0,1],[528,531,0,1],[529,1340,0,2],[529,1341,0,2],[532,1342,0,2],[539,541,0,1],[608,614,0,1],[613,1286,0,1],[613,1289,0,1],[614,620,0,2],[624,593,0,1],[626,631,0,2],[627,632,0,1],[634,676,0,1],[661,532,0,1],[661,1343,0,1],[666,670,0,1],[666,700,0,1],[670,706,0,1],[710,670,0,1],[710,700,0,1],[745,1615,0,1],[749,753,0,1],[755,759,0,1],[756,760,0,1],[756,1654,0,1],[800,803,0,2],[851,849,0,2],[851,850,0,2],[907,904,0,1],[910,909,0,1],[912,900,0,1],[912,901,0,1],[986,980,0,1],[992,1027,0,1],[993,1025,0,1],[994,992,0,1],[994,993,0,1],[1139,1293,0,1],[1149,1147,0,1],[1149,1148,0,1],[1154,518,0,1],[1154,519,0,1],[1163,1161,0,1],[1163,1162,0,1],[1166,1164,0,2],[1168,1166,0,2],[1178,1177,0,1],[1183,1182,0,2],[1286,1285,0,1],[1295,1293,0,1],[1295,1294,0,1],[1321,1797,0,1],[1362,1361,0,1],[1365,1362,0,1],[1365,1364,0,2],[1367,849,0,2],[1367,850,0,2],[1375,1379,0,1],[1379,1380,0,1],[1379,1383,0,2],[1384,1387,0,1],[1388,1390,0,1],[1397,1400,0,2],[1397,1401,0,2],[1418,1379,0,1],[1418,1420,0,2],[1425,1428,0,1],[1427,1431,0,2],[1428,1429,0,2],[1428,1430,0,2],[1478,1480,0,1],[1496,1497,0,1],[1519,1522,0,1],[1566,1584,0,1],[1566,1585,0,1],[1571,1573,0,1],[1571,1574,0,2],[1573,1575,0,2],[1576,1578,0,1],[1578,1579,0,1],[1584,1586,0,1],[1584,1593,0,2],[1586,1587,0,2],[1673,1676,0,1],[1693,1753,0,1],[1693,1900,0,1],[1696,1700,0,1],[1697,1701,0,1],[1700,1707,0,1],[1700,1754,0,1],[1704,1711,0,1],[1707,1712,0,1],[1707,1713,0,1],[1710,1714,0,1],[1711,1716,0,1],[1711,1717,0,1],[1712,1718,0,1],[1713,1720,0,1],[1715,1722,0,1],[1715,1723,0,1],[1726,1748,0,1],[1731,1737,0,1],[1731,1738,0,1],[1744,1745,0,1],[1748,1765,0,1],[1748,1766,0,1],[1754,1755,0,1],[1754,1756,0,1],[1756,1757,0,1],[1757,1760,0,1],[1783,1790,0,1],[1790,1905,0,1],[1811,1872,0,1],[1812,1815,0,1],[1831,1833,0,1],[1848,1832,0,1],[1848,1833,0,1],[1898,1899,0,1],[1907,1909,0,1]]}]
 
 ;
 // stand.js
@@ -2053,6 +2203,305 @@ function recordShows(L){const root=VIEW.root,A=[...VIEW.A].filter(i=>i!==364&&P[
     wbox.replaceChildren(pick.length?h('ul.otdlist',pick.map(e=>h('li',h('b.otdy',String(e.y)),h('div',h('p.otdl',e.t.replace(/\.?$/,'.')),e.who&&h('p.small.otdw',name(e.who.i),`, Scott’s ${kin(P[e.who.i]).toLowerCase()}, was ${e.y-e.who.l.b<1?'a baby':e.y-e.who.l.b+(e.y-e.who.l.b===1?' year old':' years old')} that year.`),e.u&&h('p.otdgo',h('a',{href:e.u,target:'_blank',rel:'noopener'},'Read more on Wikipedia')))))):h('p.soft','Wikipedia lists nothing for this date in the years the family record covers.'),
      h('p.small.soft',{style:'margin-top:14px;max-width:72ch'},`Events from ${first} on, chosen from `,h('a',{href:`https://en.wikipedia.org/wiki/${FULL[st.m-1]}_${st.d}`,target:'_blank',rel:'noopener'},`Wikipedia’s list for ${FULL[st.m-1]} ${st.d}`),'. Events in the Nordic countries and the United States come first. The ages use ancestors whose birth and death years are both known.'))})}
   draw();return {view:box}}
+}
+
+;
+// review.js
+// Research by ancestor: one row for each ancestor of the chosen tree, with what the record holds for that person and what is
+// still open. Scott, 2 Jan 2027: "add any features that help me review the status by generation, ancestor, or any other
+// thoughtful or meaningful way to assist in this research". Every figure is counted from people.json, the detail files and
+// the journal when the page opens. Rules kept here: a linked parent who is not proven is "possible, not proven", never "not
+// named"; parents set aside as unknown (UNKNOWN_OK, nk) are not counted as missing; living people, Scott and merged rows
+// never show; only ancestors of the chosen tree are counted.
+{const num=x=>x.toLocaleString('en-US'),MO='JanFebMarAprMayJunJulAugSepOctNovDec',mon=m=>{const k=MO.indexOf(m);return k>=0&&k%3===0}
+ // The same doubt words as family.js, so "exact" means the same on both pages.
+ const DOUBT=/\bor \d|disputed|probabl|candidate|under review|\?|uncertain|possibl|perhaps|either/i,MONTH='(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\.?'
+ // "18 Sep 1798, Pudasjärvi", "1775-06-09 · …" and "December 11, 1709 · Kälviä" give a day.
+ const exactDay=s=>{let m=/^(\d{1,2})(?:st|nd|rd|th)? ([A-Z][a-z]{2})[a-z]*\.?,? (\d{4})\b/.exec(s);if(m)return mon(m[2])&&+m[1]>0&&+m[1]<32
+  m=/^([A-Z][a-z]{2})[a-z]*\.? (\d{1,2}),? (\d{4})\b/.exec(s);if(m)return mon(m[1])&&+m[2]>0&&+m[2]<32;return /^\d{4}-\d\d-\d\d\b/.test(s)}
+ const RITE={b:/^(?:home[- ])?(?:bapti[sz]ed\b|bapt\.|christened\b|presented in church\b)/i,d:/^buried\b/i}
+ const DAYIN=new RegExp('\\b\\d{1,2}(?:st|nd|rd|th)? '+MONTH+' \\d{4}\\b'),PLAIN=new RegExp('^(?:(?:buried|bapti[sz]ed) )?(?:'+MONTH+',? )?\\d{4}\\b(?!\\s*(?:[–/-]|to\\b|or\\b))','i')
+ // What a date text gives: day (exact), rite (the day of the baptism or burial), year (a plain year or month and year),
+ // unsure (an estimate, a limit, alternatives, or a date the text doubts), none (text with no date in it), or null (no text).
+ const dateOf=(s,kind)=>{s=String(s||'').trim();if(!s)return null
+  const doubt=DOUBT.test(s),head=s.split(/ · |\(|;/)[0].trim()
+  if(exactDay(s))return doubt?'unsure':'day'
+  if(RITE[kind].test(s)&&DAYIN.test(head))return doubt?'unsure':'rite'
+  if(!/\b(?:1\d{3}|20\d\d)\b/.test(head))return /\d{4}/.test(s)?'unsure':'none'
+  // "Baptized on the 8th Sunday after Trinity, 1698" names a day of the church year: the year is plain, the day is not worked out.
+  return !doubt&&(PLAIN.test(head)||(RITE[kind].test(s)&&!/\b(?:about|around|before|after|by|between|or|probably)\b/i.test(head)))?'year':'unsure'}
+ // The short dates line of people.json, used only where the detail file has no text: "1700 – 1760", "b. 1700", "d. by 1760".
+ const rowDate=(p,kind)=>{const t=String(p.d||'').trim(),yr=x=>/^\d{4}(?:,|$)/.test(x)?'year':/\d{4}/.test(x)?'unsure':'none';let m
+  if(kind==='b'){if(m=/^b\.\s*(.+)$/i.exec(t))return yr(m[1]);if(m=/^(c\. |about )?\d{4}\s*[–-]/i.exec(t))return m[1]?'unsure':'year';return /^(?:c\. |about )\d{4}$/i.test(t)?'unsure':'none'}
+  if(m=/^(?:d\.|bur\.|died)\s*(.+)$/i.exec(t))return yr(m[1])
+  if(m=/[–-]\s*([^–-]+)$/.exec(t)){const tail=m[1].trim(),lim=/^(?:by|about|after|before|c\.|probably|d\.)\s/i.test(tail)
+   if(/^(?:living|recorded|active|married|m\.|named|alive)/i.test(t))return lim&&/\d{4}/.test(tail)?'unsure':'none'
+   return /^(?:living|alive|recorded)/i.test(tail)?'none':yr(tail)}
+  return 'none'}
+ const dated=(p,d,kind)=>{const own=kind==='b'?d.born:d.died,rite=kind==='b'?d.baptized:d.buried;let k=dateOf(own,kind),t=own||''
+  if(!k||k==='none'){const r=dateOf(rite,kind);if(r&&r!=='none'){k=r==='day'?'rite':r;t=(kind==='b'?'Baptized ':'Buried ')+rite}else{const q=rowDate(p,kind);if(q!=='none'){k=q;t=p.d}else k='none'}}
+  return {k,t}}
+ // Father and mother, each by the best link on record. Found in records and Probable are accepted; anything weaker is a
+ // possible parent. With nobody linked, a parent set aside as unknown is "ok", and only then is the place "none".
+ const slot=(p,w,spare)=>{const c=[...p.u.filter(([a])=>P[a]&&P[a].m==null&&P[a].w===w),...spare].sort((x,y)=>x[1]-y[1])[0]
+  if(c)return {k:c[1]===0?'found':c[1]===1?'prob':'poss',id:c[0]}
+  const nk=p.nk||{},why=nk.both||(w==='f'?nk.mother:nk.father)||'';return {k:unknownOk(p.i)||why?'ok':'none',why}}
+ const parents=p=>{const odd=p.u.filter(([a])=>P[a]&&P[a].m==null&&P[a].w!=='m'&&P[a].w!=='f'),has=w=>p.u.some(([a])=>P[a]?.w===w),fa=slot(p,'m',has('m')?[]:odd.slice(0,1));return [fa,slot(p,'f',has('f')?[]:odd.slice(has('m')?0:1,has('m')?1:2))]}
+ const homeOf=(p,d)=>p.j!=null?'map':(d.places||[]).length?'other':p.h?'named':'none'
+ // Never listed: living people, Scott, merged rows, and anyone born in the last 110 years with no death on record.
+ const hidden=(p,d)=>!!p.x||p.i===364||p.m!=null||/^living$/i.test(String(p.d||'').trim())||(p.y>new Date().getFullYear()-110&&!d.died&&!/[–-]\s*(?:c\. )?\d{4}\s*$/.test(p.d||''))
+ const OKD={day:1,rite:1},OKP={found:1,prob:1,ok:1}
+ const check=(p,d,jr)=>{const b=dated(p,d,'b'),x=dated(p,d,'d'),[fa,mo]=parents(p),src=(d.src||[]).length,rec=(d.rec||[]).length,hm=homeOf(p,d)
+  return {b,x,fa,mo,src,rec,jr,hm,log:(d.log||[]).length,note:!!d.note,open:[!OKD[b.k],!OKD[x.k],!OKP[fa.k],!OKP[mo.k],hm!=='map',!src,!rec,!jr].filter(Boolean).length}}
+ // Journal entries that name a person, as the child or as the parent of the link the entry is about (the rule stand.js uses).
+ const named=J=>{const n=new Map;for(const e of J)for(const x of new Set(String(e.k||'').split('-')))if(x!=='')n.set(+x,(n.get(+x)||0)+1);return n}
+ // One row per ancestor of the chosen tree. Generation and rating are read before anything is awaited, while the view is certain.
+ let done=null,going=null
+ const model=()=>{if(done?.v===VIEW)return Promise.resolve(done);if(going?.v===VIEW)return going.p
+  const v=VIEW,base=[...v.A].filter(counted).map(i=>({i,g:P[i].g,acc:P[i].b<2}))
+  const p=Promise.all([standing(),load('journal'),...[...new Set(base.map(r=>Math.floor(r.i/200)))].map(k=>load('d'+k))]).then(([S,J,...F])=>{
+   const D=new Map,jn=named(J);for(const f of F)for(const x of f)D.set(x.i,x)
+   const rows=base.filter(r=>!hidden(P[r.i],D.get(r.i)||{})).map(r=>({...r,...check(P[r.i],D.get(r.i)||{},jn.get(r.i)||0)}))
+   return done={v,rows,held:S.held,left:base.length-rows.length}})
+  going={v,p};p.catch(()=>{if(going?.p===p)going=null});return p}
+ // The words for each state, and the colour of its mark. The words always say it; the colour only helps the eye.
+ const BW={day:'Exact day',rite:'Baptism day',year:'Year only',unsure:'Uncertain',none:'None'},DW={...BW,rite:'Burial day'},PW={found:'Found in records',prob:'Probable',poss:'Possible, not proven',ok:'Accepted as unknown',none:'Not named'},HW={map:'On the map',other:'Other places only',named:'Named, not on the map',none:'None'}
+ const TONE={day:'ok',rite:'ok',year:'part',unsure:'part',none:'no',found:'ok',prob:'near',poss:'part',ok:'aside',map:'ok',other:'part',named:'part'}
+ const mark=(k,text,href,title)=>h('span.rv-s.rv-'+TONE[k],{title:title||null},href?h('a',{href},text):text)
+ const FAM=LINE.map(n=>n.toLowerCase())
+ const MISS=[['nobirth','No exact birth date',r=>r.b.k!=='day'],['nodeath','No death date',r=>r.x.k==='none'],['nofather','Father not named',r=>r.fa.k==='none'],['nomother','Mother not named',r=>r.mo.k==='none'],['noparents','Neither parent named',r=>r.fa.k==='none'&&r.mo.k==='none'],['possparent','Only a possible parent',r=>r.fa.k==='poss'||r.mo.k==='poss'],
+  ['nosource','No source listed',r=>!r.src],['nodoc','No document attached',r=>!r.rec],['noplace','No home place on the map',r=>r.hm!=='map'],['nojournal','Not in the research journal',r=>!r.jr]]
+ const SORT=[['','Nearest first'],['byname','By name'],['bymissing','Most missing first']],WHO=[['','All ancestors'],['proven','Found in records or probable'],['possible','Possible, not proven yet']]
+ // The filters travel in the address: #review-lake-g8-12-nofather-byname. a340 keeps one person and everyone behind them.
+ const parse=arg=>{const st={l:-1,g0:0,g1:0,who:'',miss:'',sort:'',a:null,n:60},t=String(arg||'').split('-').filter(Boolean)
+  for(let k=0;k<t.length;k++){const x=t[k];let m
+   if(FAM.includes(x))st.l=FAM.indexOf(x);else if(m=/^g(\d+)$/.exec(x)){st.g0=+m[1];st.g1=/^\d+$/.test(t[k+1]||'')?+t[++k]:+m[1]}else if(m=/^a(\d+)$/.exec(x))st.a=+m[1]
+   else if(x==='proven'||x==='possible')st.who=x;else if(x==='byname'||x==='bymissing')st.sort=x;else if(MISS.some(y=>y[0]===x))st.miss=x}
+  return st}
+ const behind=i=>{const s=new Set([i]);for(const c of s)for(const [a] of P[c].u)s.add(a);return s}
+ const his=w=>w==='m'?'his':w==='f'?'her':'their',him=w=>w==='m'?'him':w==='f'?'her':'them',cap=s=>s[0].toUpperCase()+s.slice(1)
+ const list2=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a.at(-1)
+ let kept={arg:null,n:60}
+ const page=(M,st,arg)=>{const rows=M.rows,gens=[...new Set(rows.map(r=>r.g))].sort((a,b)=>a-b),lo=gens[0]??1,hi=gens.at(-1)??1,many=VIEW.lines.length>1
+  if(!many||!VIEW.lines.includes(st.l))st.l=-1;if(st.a!=null&&!rows.some(r=>r.i===st.a))st.a=null
+  st.g0=Math.min(hi,Math.max(lo,st.g0||lo));st.g1=Math.max(st.g0,Math.min(hi,st.g1||hi));if(kept.arg===(arg||''))st.n=kept.n
+  const toArg=()=>[st.a!=null&&'a'+st.a,st.l>=0&&FAM[st.l],(st.g0>lo||st.g1<hi)&&`g${st.g0}-${st.g1}`,st.who,st.miss,st.sort].filter(Boolean).join('-')
+  const put=()=>{const t=toArg(),to='#review'+(t?'-'+t:'');kept={arg:t,n:st.n};if(location.hash!==to)try{history.replaceState(history.state,'',location.pathname+location.search+to)}catch{}}
+  const only=h('div'),sum=h('p.rv-sum',{role:'status'}),cover=h('div.rv-cover'),status=h('p.soft.rv-status',{role:'status'}),out=h('div'),listHead=h('h2',{id:'rv-list',tabindex:'-1'},'The list')
+  const pick=(label,k,opts)=>{const s=h('select',{onchange:e=>{const v=e.target.value;st[k]=typeof st[k]==='number'?+v:v;if(k==='g0'&&st.g1<st.g0)st.g1=st.g0;if(k==='g1'&&st.g0>st.g1)st.g0=st.g1;st.n=60;sync();draw();put()}},opts.map(([v,t])=>h('option',{value:v},t)));return [h('label.rv-f',h('span',label),s),s]}
+  const genOpts=gens.map(g=>[g,'Generation '+g]),ctl={l:many&&pick('Family','l',lineOpts('All families')),g0:pick('From','g0',genOpts),g1:pick('To','g1',genOpts),who:pick('Which ancestors','who',WHO),miss:pick('What is missing','miss',[['','Show everyone'],...MISS]),sort:pick('Order','sort',SORT)}
+  const sync=()=>{for(const k in ctl)if(ctl[k])ctl[k][1].value=String(st[k])}
+  const jump=k=>{st.miss=k;st.n=60;sync();draw();put();listHead.scrollIntoView({behavior:calm.matches?'auto':'smooth',block:'start'});listHead.focus({preventScroll:true})}
+  // One line of the summary: how many have it, what the others have, and a way to list the ones without.
+  const one=t=>t.replace(/^have\b/,'has').replace(/^are (exact|burial) days$/,'is an $1 day').replace(/^is an burial/,'is a burial').replace(/^are\b/,'is')
+  const bar=(S,label,have,rest,key,ask,lead='The others: ')=>{const n=S.filter(have).length,N=S.length,parts=rest.map(([t,f])=>[S.filter(f).length,t]).filter(x=>x[0]),miss=S.filter(MISS.find(m=>m[0]===key)[2]).length
+   return h('div.rv-bar',h('b.rv-t',label),h('span.rv-track',{'aria-hidden':'true'},h('i',{style:`width:${N?n/N*100:0}%`})),h('span.rv-n',`${num(n)} of ${num(N)}`),
+    h('small',parts.length?lead+list2(parts.map(([c,t])=>`${num(c)} ${c===1?one(t):t}`))+'. ':'',miss?h('button.linky.rv-go',{type:'button',onclick:()=>jump(key)},`List the ${num(miss)} ${ask}`):''))}
+  function draw(){const br=st.a!=null?behind(st.a):null,S=rows.filter(r=>inL(r.i,st.l)&&r.g>=st.g0&&r.g<=st.g1&&(!st.who||(st.who==='proven')===r.acc)&&(!br||br.has(r.i))),f=MISS.find(m=>m[0]===st.miss)
+   const name=(a,b)=>P[a.i].n.localeCompare(P[b.i].n),near=(a,b)=>a.g-b.g||name(a,b),L=(f?S.filter(f[2]):S).sort(st.sort==='byname'?name:st.sort==='bymissing'?(a,b)=>b.open-a.open||near(a,b):near)
+   const whole=S.length===rows.length,exact=S.filter(r=>r.b.k==='day').length
+   setKids(only,st.a!=null&&h('p.rv-only',h('span','Only ',h('a',{href:'#person-'+st.a},P[st.a].n),br.size>1?` and the ancestors behind ${him(P[st.a].w)}.`:'.'),h('button.btn',{type:'button',onclick:()=>{st.a=null;st.n=60;draw();put()}},'Show all ancestors')))
+   sum.textContent=!S.length?'No ancestor matches these choices.':S.length===1?`The one ancestor chosen has ${exact?'an':'no'} exact birth date.`:`${exact?num(exact):'None'} of ${whole?'':'these '}${num(S.length)} ancestors ${exact>1?'have':'has'} an exact birth date.`
+   setKids(cover,S.length?[
+    bar(S,'Exact birth date',r=>r.b.k==='day',[['have a baptism day',r=>r.b.k==='rite'],['have a year only',r=>r.b.k==='year'],['have an uncertain date',r=>r.b.k==='unsure'],['have none',r=>r.b.k==='none']],'nobirth','without an exact birth date'),
+    bar(S,'A death date',r=>r.x.k!=='none',[['are exact days',r=>r.x.k==='day'],['are burial days',r=>r.x.k==='rite'],['are a year only',r=>r.x.k==='year'],['are uncertain',r=>r.x.k==='unsure']],'nodeath','with no death date','Of these dates, '),
+    ...[['fa','Father','father'],['mo','Mother','mother']].map(([k,T,t])=>bar(S,T+' found or probable',r=>r[k].k==='found'||r[k].k==='prob',[[`have a possible ${t} named, not proven yet`,r=>r[k].k==='poss'],[`have the ${t} accepted as unknown for now`,r=>r[k].k==='ok'],[`have no ${t} named`,r=>r[k].k==='none']],'no'+t,`with no ${t} named`)),
+    bar(S,'Home place on the map',r=>r.hm==='map',[['have other places on the map',r=>r.hm==='other'],['have a home place named that is not on the map',r=>r.hm==='named'],['have none',r=>r.hm==='none']],'noplace','with no home place on the map'),
+    bar(S,'At least one source listed',r=>r.src>0,[],'nosource','with no source listed'),bar(S,'At least one document attached',r=>r.rec>0,[],'nodoc','with no document attached'),bar(S,'Named in the research journal',r=>r.jr>0,[],'nojournal','not in the journal')]:[])
+   status.textContent=`${num(L.length)} ${L.length===1?'person':'people'}${f?' match: '+f[1].toLowerCase():''}. ${st.sort==='byname'?'In order of name':st.sort==='bymissing'?'Those with the most still open come first':'The nearest generations come first'}.`
+   const par=s=>mark(s.k,PW[s.k],s.id!=null&&'#person-'+s.id,s.id!=null?P[s.id].n:s.why),count=(n,one,more)=>n?mark('day',String(n),null,n===1?one:`${n} ${more}`):mark('none','None')
+   setKids(out,L.length?h('table.rv-tbl',h('thead',h('tr',['Ancestor','Generation','Birth date','Death date','Father','Mother','Home place','Sources','Documents','Journal'].map(t=>h('th',{scope:'col'},t)))),
+     h('tbody',L.slice(0,st.n).map(r=>{const p=P[r.i];return h('tr',h('td',plink(r.i,many&&p.l>=0&&p.l<4?LINE[p.l]:''),!r.acc&&h('span.rv-tag','Possible ancestor')),h('td.rv-g',{'data-l':'Generation'},String(r.g)),h('td.rv-d',{'data-l':'Born'},mark(r.b.k,BW[r.b.k],null,r.b.t)),h('td.rv-d',{'data-l':'Died'},mark(r.x.k,DW[r.x.k],null,r.x.t)),
+      h('td',{'data-l':'Father'},par(r.fa)),h('td',{'data-l':'Mother'},par(r.mo)),h('td',{'data-l':'Home'},mark(r.hm,HW[r.hm],r.hm==='map'&&'#atlas-'+p.j,p.h)),h('td',{'data-l':'Sources'},count(r.src,'1 source listed','sources listed')),h('td',{'data-l':'Documents'},count(r.rec,'1 document attached','documents attached')),h('td',{'data-l':'Journal'},count(r.jr,'Named in 1 journal entry','journal entries name this person')))}))):h('p.lede','Nobody matches. Change a choice above to see more.'),
+    L.length>st.n&&h('p',{style:'margin-top:20px'},h('button.btn',{type:'button',onclick:()=>{st.n+=60;kept.n=st.n;draw()}},`Show more (${num(L.length-st.n)} left)`)))}
+  sync();draw();kept={arg:toArg(),n:st.n}
+  const where=VIEW.all?'':VIEW.one!=null?` on the ${VIEW.s} line`:` on ${VIEW.s}’s side`
+  return [h('section.band',h('h1','Research by ancestor'),h('p.lede',`One row for each ancestor${where}, with what the record holds for that person and what is still open. Every figure is counted from the record when the page opens.`),
+    M.left>0&&h('p.soft.small',{style:'margin-top:8px'},`The record holds ${num(M.held)} ancestors here. ${M.left===1?'One is':num(M.left)+' are'} left out of this page because ${M.left===1?'that person is living or may be':'they are living or may be'}.`),only,
+    h('div.rv-filters',ctl.l&&ctl.l[0],ctl.g0[0],ctl.g1[0],ctl.who[0]),sum,h('details.rv-fold',{open:!narrow.matches},h('summary','What the record holds for them'),cover)),
+   h('section.band.wash',listHead,h('div.rv-filters',ctl.miss[0],ctl.sort[0]),status,out),
+   h('section.band',h('details.rv-fold',h('summary','What the words mean'),h('div.rv-words',
+    h('p',h('b','Exact day. '),'The record gives the day, the month and the year, and does not doubt it.'),
+    h('p',h('b','Baptism day and burial day. '),'The church book gives the day of the baptism or of the burial, and not the day of the birth or the death. In the old books that is often the only date written down.'),
+    h('p',h('b','Year only. '),'A year, or a month and a year.'),
+    h('p',h('b','Uncertain. '),'An estimate such as “about 1700”, a limit such as “by 1700”, two dates to choose between, or a date that the record itself doubts.'),
+    h('p',h('b','Father and mother. '),`“${RATING[0]}” and “${RATING[1]}” are the two ratings that count as accepted. “Possible, not proven” means a person is linked as a lead and waits for proof. “Accepted as unknown” means the search for that parent is set aside for now. “Not named” means nobody is linked at all.`),
+    h('p',h('b','Possible ancestor. '),'At least one link between this person and the start of the tree is not proven yet.'),
+    h('p',h('b','Sources, documents and journal. '),'Sources are the entries in the list of sources on the person’s page. Documents are the old pages attached to the person. The journal column counts the entries of the research journal that name the person, as the child or as the parent.'),
+    h('p',h('b','Most missing first. '),'This order counts eight things for each person: an exact birth or baptism day, an exact death or burial day, a father, a mother, a home place on the map, a source, a document and a journal entry.'))))]}
+ routes.review=async arg=>{const st=parse(arg),box=h('div.rv-page'),fill=M=>setKids(box,page(M,st,arg))
+  const fail=()=>setKids(box,h('section.band',h('h1','Research by ancestor'),h('p.lede','The record could not be loaded. Check the connection and try again.'),h('p',{style:'margin-top:14px'},h('button.btn',{type:'button',onclick:()=>{box.replaceChildren(wait());model().then(M=>{if(M.v===VIEW)fill(M)},fail)}},'Try again'))))
+  const wait=()=>h('section.band',h('h1','Research by ancestor'),h('p.lede',{role:'status'},'Reading the record for every ancestor. The first time takes a moment.'))
+  if(done?.v===VIEW)fill(done);else{box.append(wait());model().then(M=>{if(M.v===VIEW)fill(M)},fail)}
+  return {view:box}}
+ // One person's checklist in words, for the profile page. Resolves to one element, or to null for living people, for Scott and
+ // for anyone who is not an ancestor. The journal file is large, so it is only read here when it is already open or when
+ // {journal:true} asks for it; otherwise the line counts the decisions the person's own page holds.
+ window.researchCard=async(id,opt={})=>{let i=+id;if(P[i]?.m!=null)i=P[i].m;const p=P[i];if(!p||i===364||p.x||!(p.g>0))return null
+  const d=await detail(i);if(hidden(p,d))return null
+  const J=opt.journal||cache.journal?await load('journal').catch(()=>null):null,r={acc:p.b<2,...check(p,d,J?named(J).get(i)||0:0)},w=p.w,H=cap(his(w)),first=firstName(i),who=a=>h('a',{href:'#person-'+a},P[a].n)
+  const date=(x,rite)=>x.k==='day'?'Exact day.':x.k==='rite'?`The ${rite} day is known. The day of the ${rite==='baptism'?'birth':'death'} is not.`:x.k==='year'?'Year only.':x.k==='unsure'?'Uncertain.':x.t?['None yet. The page says: ',x.t.length>90?x.t.slice(0,88)+'…':x.t]:'None yet.'
+  const par=(s,t)=>s.k==='found'?['Found in records, ',who(s.id),'.']:s.k==='prob'?['Probable, ',who(s.id),'.']:s.k==='poss'?[`A possible ${t} is named, not proven yet: `,who(s.id),'.']:s.k==='ok'?['Accepted as unknown for now.',s.why?' '+s.why+'.':'']:'Not named yet.'
+  const n=(c,one,more)=>c?`${num(c)} ${c===1?one:more}`:'no '+one,file=[n(r.src,'source listed','sources listed'),n(r.rec,'document attached','documents attached'),J?(r.jr?`named in ${n(r.jr,'journal entry','journal entries')}`:'not named in the journal'):r.log?n(r.log,`journal decision about ${his(w)} parents`,`journal decisions about ${his(w)} parents`):'']
+  // The first thing still open, in the order a researcher would take it. It only says what is missing.
+  const kids=down[i].filter(([k])=>k===364||P[k].g!=null),poss=[r.fa,r.mo].filter(s=>s.k==='poss'),none=[r.fa,r.mo].filter(s=>s.k==='none'),prob=[r.fa,r.mo].filter(s=>s.k==='prob'),role=w==='m'?'father':w==='f'?'mother':'parent',which=s=>s===r.fa?'father':'mother'
+  const next=!r.acc?(kids.length&&kids.every(k=>k[1]>1)?[`Whether ${first} was the ${role} of `,who(kids[0][0]),' is not proven yet.']:`A link further down this line is not proven yet, so ${first} is a possible ancestor for now.`)
+   :poss.length===2?['Possible parents are named, ',who(r.fa.id),' and ',who(r.mo.id),'. Neither link is proven yet.']:poss.length?[`A possible ${which(poss[0])} is named, `,who(poss[0].id),'. That link is not proven yet.']
+   :none.length===2?'Neither parent is named yet.':none.length?`${H} ${which(none[0])} is not named yet.`
+   :!r.src?`No source is listed on ${his(w)} page yet.`+(r.note?' The research notes say what was read.':''):r.b.k==='none'?'No birth date yet.':r.x.k==='none'?'No death date yet.'
+   :prob.length===2?'Both parents are rated probable. No record settles those links yet.':prob.length?`${H} ${which(prob[0])} is rated probable. No record settles that link yet.`
+   :r.b.k==='year'?'The birth date is known only to the year.':r.b.k==='unsure'?'The birth date is still uncertain.':r.x.k==='year'?'The death date is known only to the year.':r.x.k==='unsure'?'The death date is still uncertain.'
+   :!r.rec?'No document is attached yet.':r.hm!=='map'?'No home place is on the map yet.':'Nothing on this list is open.'
+  const back=VIEW.A.has(i)&&p.u.length?behind(i).size-1:0
+  return h('section.rv-card',{'aria-label':'Where the research stands'},h('h3','Where the research stands'),!r.acc&&h('p',h('span.rv-tag','Possible ancestor')),
+   h('dl.rv-cl',[['Birth date',date(r.b,'baptism')],['Death date',date(r.x,'burial')],['Father',par(r.fa,'father')],['Mother',par(r.mo,'mother')],['Home place',r.hm==='map'?['On the map, ',h('a',{href:'#atlas-'+p.j},p.h||'see the place'),'.']:r.hm==='other'?'No home place is chosen. Other places are on the map.':r.hm==='named'?`${p.h} is named, but it is not on the map yet.`:'None yet.'],['On file',cap(list2(file.filter(Boolean)))+'.']].map(([k,v])=>h('div',h('dt',k),h('dd',v)))),
+   h('p.rv-next',h('b','Still open: '),next),h('p',h('a',{href:back?'#review-a'+i:'#review'},back?`The research for the ${num(back)} ${back===1?'ancestor':'ancestors'} behind ${him(w)}`:'Research by ancestor, the whole list')))}
+}
+
+;
+// stops.js
+// Where the lines stop, by place and by time (#stops). Scott, 2 Jan 2027: "add any features that help me review the status by
+// generation, ancestor, or any other thoughtful or meaningful way". One church book, tax roll or court book can close many lines at
+// once, so this page groups the line ends of the chosen tree by parish and by first known year. Every figure is counted from
+// standing() (stand.js) and places.json when the page opens. The page states where the ends are and when. It gives no advice.
+{const num=x=>x.toLocaleString('en-US'),nkey=s=>norm(s).replace(/\s+/g,' ').trim(),NUMW=['no','one','two','three','four','five']
+// "Kuhmo (Kuhmoniemi)", "Hørsted, Hassing herred, Thisted Amt" and "Oulu city parish" are Kuhmo, Hørsted and Oulu.
+const clean=s=>String(s||'').replace(/\s*\(.*$/,'').split(/\s*[,\/·]\s*/)[0].replace(/\s+(church village|city parish|parish|church|kirke|sogn)$/i,'').trim()
+// When parish registers begin. Only these three statements are made, and each is already on this website.
+const BOOKS={Denmark:{at:1645,say:'Denmark ordered parish registers in 1645 and 1646.',mark:'1645'},
+ Finland:{at:1686,say:'Sweden’s Church Law of 1686 ordered parish registers for Finland as well.',mark:'1686'},
+ Norway:{at:1680,to:1740,say:'Most Norwegian church books begin between the 1680s and the 1730s.',mark:'1680s to 1730s'}}
+// Every place on the map gets a parish or municipality and a country, worked out once from its "about" pairs and its name.
+const placed=d=>{if(d.wsR)return d.wsR
+ const PL=new Map(d.places.map(p=>[p.i,p])),ab=new Map(d.places.map(p=>[p.i,Object.fromEntries(p.about||[])])),byName=new Map(d.places.map(p=>[p.n,p.i]))
+ const c0=a=>String(a.Region||'').split(',').pop().trim(),C0=new Map;for(const a of ab.values())C0.set(c0(a),(C0.get(c0(a))||0)+1)
+ // "Minnesota, USA" is the United States, and "Southern Denmark" is Denmark.
+ const fixc=c=>{if(/^(USA|US)$/.test(c))return 'United States';const w=c.split(' ').pop();return w!==c&&C0.get(w)&&!(C0.get(c)>C0.get(w))?w:c}
+ const regParts=a=>new Set(String(a.Region||'').split(/[,()\/]/).map(x=>nkey(clean(x))).filter(Boolean))
+ const muni=a=>{const m=a.Municipality;return !m||/^(not recorded|unknown)/i.test(m)||regParts(a).has(nkey(clean(m)))?null:clean(m)}
+ // Some places name another place on the map as their parish ("Kokkola, Finland"). Those are followed to that place.
+ const parish=k=>{const v=ab.get(k).Parish;return !v||byName.has(v)?null:clean(v)}
+ const parts=k=>{const drop=regParts(ab.get(k)),a=PL.get(k).n.split(/[,·]/).map(x=>x.trim()).filter(Boolean),b=a.filter(x=>!drop.has(nkey(clean(x))));return b.length?b:a}
+ const known=new Map,learn=new Map,add=(t,c)=>{if(!t)return;const m=known.get(nkey(t))||known.set(nkey(t),{t,c:new Map}).get(nkey(t));m.c.set(c,(m.c.get(c)||0)+1)}
+ for(const k of PL.keys()){const a=ab.get(k),c=fixc(c0(a)),v=parish(k);add(v,c);add(muni(a),c)
+  // "Utgarden, Austmarka" has Vinger as its parish, so "Fagernes, Austmarka" belongs to Vinger too.
+  if(v){const last=nkey(clean(parts(k).at(-1)));if(last&&last!==nkey(v))(learn.get(last)||learn.set(last,new Set).get(last)).add(v)}}
+ const res=(k,deep=0)=>{const a=ab.get(k),n=PL.get(k).n,c=fixc(c0(a)),v=a.Parish
+  if(v&&byName.has(v)&&byName.get(v)!==k&&deep<3){const r=res(byName.get(v),deep+1);return {t:r.t,c:c||r.c}}
+  if(v)return {t:clean(v),c}
+  const m=/^(.+?)\s+(?:church|parish|kirke)\b/i.exec(n);if(m)return {t:clean(m[1]),c}
+  const ps=parts(k),last=clean(ps.at(-1))
+  if(ps.length>1){if(known.has(nkey(last)))return {t:known.get(nkey(last)).t,c};const w=last.split(' ')[0];if(w.length>2&&known.has(nkey(w)))return {t:known.get(nkey(w)).t,c}
+   const l=learn.get(nkey(last));if(l&&l.size===1)return {t:[...l][0],c}}
+  const mu=muni(a);if(mu)return {t:mu,c}
+  for(const x of String(a.Region||'').match(/\(([^)]*)\)/g)||[])for(const y of x.slice(1,-1).split(/[,\/]/))if(known.has(nkey(clean(y))))return {t:known.get(nkey(clean(y))).t,c}
+  return {t:ps.length>1&&n.includes(',')&&!n.includes('·')?last:clean(ps[0]),c}}
+ const R=new Map;for(const k of PL.keys())R.set(k,{...res(k),k})
+ // A place name written on a person can be matched to a parish already on the map, or to the one farm of that name.
+ const names=new Map([...known].map(([k,v])=>[k,v])),farm=new Map
+ for(const r of R.values())if(!names.has(nkey(r.t)))names.set(nkey(r.t),{t:r.t,c:new Map([[r.c,1]])});else if(!names.get(nkey(r.t)).c.has(r.c))names.get(nkey(r.t)).c.set(r.c,1)
+ for(const k of PL.keys()){const f=nkey(clean(PL.get(k).n));if(f)farm.set(f,farm.has(f)?null:k)}
+ const text=t=>{if(!t)return null;const a=String(t).replace(/\([^)]*\)/g,'').split(/[,·]/).map(x=>x.trim()).filter(Boolean).reverse()
+  for(const x of a){const m=names.get(nkey(clean(x)));if(m&&m.c.size===1)return {t:m.t,c:[...m.c.keys()][0]}}
+  for(const x of a){const k=farm.get(nkey(clean(x)));if(k!=null)return {...R.get(k)}}
+  return null}
+ // Someone with no home place on the map may still be named at a place there. A farm they lived on comes before a church.
+ const who=new Map;for(const p of d.places)for(const w of p.who||[])if(w[0]!=null)(who.get(w[0])||who.set(w[0],[]).get(w[0])).push([p.i,w[4]||''])
+ const rank=c=>c.includes('h')?0:c.includes('f')?1:c===''?2:c.includes('c')?5:c.includes('o')?4:3
+ const pick=i=>{const a=who.get(i);return a?a.slice().sort((x,y)=>rank(x[1])-rank(y[1])||x[0]-y[0])[0][0]:null}
+ return d.wsR={PL,R,text,pick}}
+// The part of a birth or death line after the date: "26 Mar 1700 · Pudasjärvi".
+const after=t=>{const s=String(t||''),n=s.indexOf('·');return n<0?'':s.slice(n+1)}
+const st={l:-1,c:'',k:'all',n:15,step:25,v:null,bin:null}
+const SHOW=[['all','Every line end'],['end','Both parents missing'],['half','One parent missing'],['poss','A possible parent is named'],['none','No parent named yet'],['ok','Accepted as unknown']]
+const isKind=(x,k)=>k==='all'||(k==='end'?!x.half:k==='half'?x.half:k==='none'?x.why==='none'||x.why==='new':x.why===k)
+const yrs=a=>{const y=a.map(x=>P[x.i].y).filter(Boolean);if(!y.length)return '';const lo=Math.min(...y),hi=Math.max(...y);return lo===hi?String(lo):lo+' to '+hi}
+// The people of one row. The reason is the Research page's own wording (gapWhy in stand.js), so the two pages never disagree.
+const folk=(a,first=20)=>{const box=h('div'),rows=a.slice().sort((x,y)=>(P[y.i].y||0)-(P[x.i].y||0)||x.g-y.g);let n=first
+ const draw=()=>box.replaceChildren(h('table.tbl.stack.ws-t',h('thead',h('tr',['Ancestor','Generation','First known year','Home place','Why the line stops here'].map(t=>h('th',t)))),h('tbody',rows.slice(0,n).map(x=>{const p=P[x.i];return h('tr',h('td',plink(x.i)),h('td',h('span.ph','Generation '),String(x.g)),h('td',h('span.ph','First known year '),p.y?String(p.y):'unknown'),h('td',h('span.ph','Home place '),p.h||h('span.soft','none written')),h('td',gapWhy(x)))}))),
+  rows.length>n?h('p',{style:'margin-top:14px'},h('button.btn',{type:'button',onclick:()=>{n+=60;draw()}},`Show more (${num(rows.length-n)} left)`)):'')
+ draw();return box}
+// A row that opens. The people are only drawn when it is opened.
+const openRow=(cls,sum,body)=>{const box=h('div.ws-in'),d=h('details.ws-p'+cls,h('summary',sum),box);d.addEventListener('toggle',()=>{if(d.open&&!box.firstChild)box.replaceChildren(...[body()].flat(3).filter(Boolean))});return d}
+const hbar=(n,poss,top)=>h('span.ws-bar',{'aria-hidden':'true'},h('i.ws-en',{style:`width:${(n-poss)/top*100}%`}),h('i.ws-po',{style:`width:${poss/top*100}%`}))
+const marks=extra=>h('p.ws-key.small',h('span',h('i.ws-en'),'The line stops here and nothing more is known'),h('span',h('i.ws-po'),'The line stops here, but a possible parent is named'),extra,h('span.soft','On other charts a fade-out means there is more behind. Nothing fades on this page, because everyone here is a line end.'))
+routes.stops=async()=>{
+ const [S,PD]=await Promise.all([standing(),load('places')]),M=placed(PD),now=new Date().getFullYear()
+ if(st.v!==VIEW){st.v=VIEW;st.l=-1;st.c='';st.k='all';st.bin=null}st.n=15
+ // The line ends of the chosen tree, as the Research page counts them. Living people and Scott are never among them.
+ const ends=S.gaps.filter(x=>x.i!==364&&!P[x.i].x&&!(P[x.i].y>now-110&&P[x.i].e==null))
+ // Birth and death lines are only read for the few people who have no place on the map and no home place that can be matched.
+ const first=i=>{const p=P[i];if(p.j!=null&&M.R.has(p.j))return {...M.R.get(p.j),by:'home'};const k=M.pick(i);if(k!=null)return {...M.R.get(k),by:'map'};const r=M.text(p.h);return r?{...r,by:'text'}:null}
+ const at=new Map,need=[];for(const x of ends){const r=first(x.i);r?at.set(x.i,r):need.push(x.i)}
+ const D=new Map;if(need.length)try{for(const a of await Promise.all([...new Set(need.map(i=>Math.floor(i/200)))].map(k=>load('d'+k))))for(const d of a)D.set(d.i,d)}catch{}
+ for(const i of need){const d=D.get(i)||{},b=M.text(after(d.born)),e=b?null:M.text(after(d.died));at.set(i,b?{...b,by:'born'}:e?{...e,by:'died'}:{t:null,c:'',by:P[i].h?'written':'none'})}
+ const how={home:0,map:0,text:0,born:0,died:0,written:0,none:0};for(const x of ends)how[at.get(x.i).by]++
+ const gid=x=>{const r=at.get(x.i);return r.t?nkey(r.t)+'|'+r.c:''},onMap=ends.filter(gid),off=ends.length-onMap.length
+ // Groups: one per parish or municipality, with its country.
+ const group=list=>{const G=new Map;for(const x of list){const r=at.get(x.i),id=gid(x);if(!id)continue;const g=G.get(id)||G.set(id,{id,t:r.t,c:r.c,a:[],pl:new Map}).get(id);g.a.push(x);if(r.k!=null)g.pl.set(r.k,(g.pl.get(r.k)||0)+1)}
+  return [...G.values()].map(g=>({...g,n:g.a.length,poss:g.a.filter(x=>x.why==='poss').length})).sort((x,y)=>y.n-x.n||y.poss-x.poss||x.t.localeCompare(y.t))}
+ const ALL=group(ends),lands=[...ALL.reduce((m,g)=>m.set(g.c,(m.get(g.c)||0)+g.n),new Map)].sort((x,y)=>y[1]-x[1]),land=c=>c||'No place on the map'
+ if(st.c&&!lands.some(l=>l[0]===st.c))st.c=''
+ // The finding at the top: how much of the whole sits in the three largest places. Places tied with the third are named too.
+ const lead=()=>{if(!ends.length)return 'No line stops in this tree yet.';if(!ALL.length)return `None of the ${num(ends.length)} line ends has a place on the map yet.`
+  if(ALL.length<4)return `The ${num(onMap.length)} line ends with a place are in ${NUMW[ALL.length]} ${ALL.length===1?'place':'places'}: ${PAIR(ALL.map(g=>g.t+' '+num(g.n)))}.`
+  let k=3;while(k<5&&ALL[k]&&ALL[k].n===ALL[k-1].n)k++
+  // More places are tied than can be named: keep only the places that hold more than the tied ones.
+  if(ALL[k]&&ALL[k].n===ALL[k-1].n)k=ALL.findIndex(g=>g.n===ALL[k].n)
+  if(k<1)return `No place stands out. The most that any one place holds is ${num(ALL[0].n)} of the ${num(ends.length)} line ends.`
+  const top=ALL.slice(0,k),sum=top.reduce((s,g)=>s+g.n,0),f=sum/ends.length,near=[[1/4,'A quarter'],[1/3,'A third'],[1/2,'Half'],[2/3,'Two thirds'],[3/4,'Three quarters']].find(([v])=>Math.abs(f-v)<.012)
+  return `${near?near[1]:num(sum)} of the ${num(ends.length)} line ends (${near?num(sum):Math.round(f*100)+'%'}) are in ${k===1?'one place':NUMW[k]+' places'}: ${PAIR(top.map(g=>g.t+' '+num(g.n)))}.`}
+ const both=ends.filter(x=>!x.half).length,poss=ends.filter(x=>x.why==='poss').length,dated=ends.filter(x=>P[x.i].y)
+ // The fifty years that hold the most first known years.
+ const busy=(()=>{const m=new Map;for(const x of dated){const b=Math.floor(P[x.i].y/50)*50;m.set(b,(m.get(b)||0)+1)}return [...m].sort((x,y)=>y[1]-x[1]||x[0]-y[0])[0]})()
+ const list=h('div'),time=h('div'),say=h('p.soft',{role:'status',style:'margin-top:14px'})
+ const shown=()=>ends.filter(x=>isKind(x,st.k)&&inL(x.i,st.l)),inLand=x=>!st.c||at.get(x.i).c===st.c
+ function drawPlaces(){const f=shown(),G=group(f.filter(inLand)),top=Math.max(1,...G.map(g=>g.n)),nowhere=st.c?[]:f.filter(x=>!gid(x)),wr=nowhere.filter(x=>at.get(x.i).by==='written'),no=nowhere.filter(x=>at.get(x.i).by==='none'),tot=G.reduce((s,g)=>s+g.n,0)+nowhere.length
+  say.textContent=`${num(tot)} ${tot===1?'line end':'line ends'}${G.length?` in ${num(G.length)} ${G.length===1?'place':'places'}`:''}${nowhere.length?`, and ${num(nowhere.length)} of them with no place on the map`:''}. The place with the most comes first.`
+  const row=g=>openRow('',[h('span.ws-name',h('b',g.t),h('small',land(g.c))),hbar(g.n,g.poss,top),h('b.ws-num',num(g.n)),h('span.ws-sub',`${g.n===1?'1 line stops here':num(g.n)+' lines stop here'}. ${g.poss?`${num(g.poss)} ${g.poss===1?'has':'have'} a possible parent named already`:'None has a possible parent named yet'}. ${yrs(g.a)?`First known ${yrs(g.a).includes(' to ')?'years '+yrs(g.a):'year '+yrs(g.a)}.`:'No year is known.'}`)],
+   ()=>{const pl=[...g.pl].sort((x,y)=>y[1]-x[1]),hid=g.a.length-pl.reduce((s,x)=>s+x[1],0);return [pl.length?h('p.soft.small.ws-from','Places on the map counted here: ',pl.slice(0,8).flatMap(([k,n],j)=>[j?', ':'',h('a',{href:'#atlas-'+k},M.PL.get(k).n),' '+n]),pl.length>8?`, and ${pl.length-8} more`:'',hid?`. ${hid} more ${hid===1?'is':'are'} placed by a place name written on the person`:'','.'):h('p.soft.small.ws-from','Placed here by a place name written on the person. None of them has a place on the map yet.'),folk(g.a)]})
+  list.replaceChildren(...[G.length?h('div.ws-list',G.slice(0,st.n).map(row)):!nowhere.length&&h('p.lede','None here.'),
+   G.length>st.n&&h('p',{style:'margin-top:18px'},h('button.btn',{type:'button',onclick:()=>{st.n=999;drawPlaces()}},`Show all ${num(G.length)} places`)),
+   nowhere.length&&h('div.ws-list.ws-off',h('h3','Not on the map'),wr.length&&openRow('',[h('span.ws-name',h('b','A place is written, but it is not on the map yet')),h('span'),h('b.ws-num',num(wr.length)),h('span.ws-sub','The record names a farm or village for these people. It cannot be tied to a parish from the map yet.')],()=>folk(wr)),
+    no.length&&openRow('',[h('span.ws-name',h('b','No place at all')),h('span'),h('b.ws-num',num(no.length)),h('span.ws-sub','The record gives no place for these people.')],()=>folk(no)))].filter(Boolean))}
+ function drawTime(){const f=shown().filter(inLand),ys=f.map(x=>P[x.i].y).filter(Boolean),step=st.step
+  if(!ys.length){time.replaceChildren(h('p.lede','No line end here has a first known year.'));return}
+  const lo=Math.floor(Math.min(...ys)/step)*step,hi=(Math.floor(Math.max(...ys)/step)+1)*step,bins=[];for(let y=lo;y<hi;y+=step)bins.push(y)
+  const pos=y=>Math.max(0,Math.min(100,(y-lo)/(hi-lo)*100))+'%',by=new Map;for(const x of f){const c=at.get(x.i).c;(by.get(c)||by.set(c,[]).get(c)).push(x)}
+  const tick=bins.length>12?100:50,C=[...by].sort((x,y)=>y[1].length-x[1].length),big=C.filter(c=>c[1].filter(x=>P[x.i].y).length>=8||C.length===1),small=C.filter(c=>!big.includes(c))
+  const chart=([c,a])=>{const d=a.filter(x=>P[x.i].y),none=a.filter(x=>!P[x.i].y),rows=bins.map(y=>{const m=d.filter(x=>P[x.i].y>=y&&P[x.i].y<y+step);return {y,m,n:m.length,p:m.filter(x=>x.why==='poss').length}}),top=Math.max(1,...rows.map(r=>r.n)),B=BOOKS[c],peak=rows.reduce((x,r)=>r.n>x.n?r:x,rows[0]),under=h('div.ws-pick')
+   const open=r=>{st.bin=r?c+'|'+r.y:null;for(const b of cols.children)b.setAttribute('aria-pressed',String(!!r&&+b.dataset.y===r.y));under.replaceChildren(...(r?[h('h4',`${land(c)}, first known year ${r.y} to ${r.y+step-1}: ${num(r.n)} ${r.n===1?'line end':'line ends'}`),folk(r.m,12)]:[]))}
+   const cols=h('div.ws-cols',rows.map(r=>h('button.ws-col',{type:'button','data-y':r.y,disabled:!r.n,'aria-pressed':'false','aria-label':`${r.y} to ${r.y+step-1}: ${r.n} line ends${r.p?', '+r.p+' with a possible parent named':''}`,title:`${r.y} to ${r.y+step-1}: ${r.n}`,onclick:()=>open(st.bin===c+'|'+r.y?null:r)},r.n?h('span.ws-v',String(r.n)):'',h('i.ws-po',{style:`height:${r.p/top*100}%`}),h('i.ws-en',{style:`height:${(r.n-r.p)/top*100}%`}))))
+   const before=B?d.filter(x=>P[x.i].y<B.at).length:0,mid=B?.to?d.filter(x=>P[x.i].y>=B.at&&P[x.i].y<B.to).length:0
+   const out=h('div.ws-land',h('div.ws-say',h('h3',land(c)),h('p',h('b',num(a.length)),` ${a.length===1?'line end':'line ends'}. `,d.length?`${yrs(d).includes(' to ')?'The first known years run from '+yrs(d):'The only first known year is '+yrs(d)}. The ${step} years with the most are ${peak.y} to ${peak.y+step-1}, with ${num(peak.n)}.`:''),
+     B?h('p.ws-books',h('b',B.say),d.length?` ${num(before)} of the ${num(d.length)} line ends with a year are first known before ${B.at}${B.to?`, and ${num(mid)} between ${B.at} and ${B.to-1}`:''}.`:''):h('p.soft.small','This website does not say when parish registers begin in this country.'),
+     none.length?openRow('.ws-mini',[h('span.ws-name',`${num(none.length)} more ${none.length===1?'has':'have'} no year in the record`)],()=>folk(none,12)):''),
+    h('div.ws-chart',{role:'group','aria-label':`${land(c)}: line ends by first known year. Choose a column to list the people.`},h('div.ws-plot',B&&B.at>lo&&B.at<hi?h('span.ws-wall'+(B.to?'.band':'')+((B.to||B.at)-lo>(hi-lo)*.6?'.flip':''),{style:`left:${pos(B.at)}`+(B.to?`;width:calc(${pos(B.to)} - ${pos(B.at)})`:''),'aria-hidden':'true'},h('em',B.mark)):'',cols),
+     h('div.ws-axis',{'aria-hidden':'true'},bins.filter(y=>y%tick===0).map(y=>h('span',{style:`left:${pos(y)}`},String(y))))),under)
+   if(st.bin&&st.bin.startsWith(c+'|')){const r=rows.find(r=>c+'|'+r.y===st.bin);if(r&&r.n)open(r)}
+   return out}
+  time.replaceChildren(...big.map(chart),small.length?h('div.ws-rest',h('h3','Smaller groups'),small.map(([c,a])=>openRow('.ws-mini',[h('span.ws-name',h('b',land(c)),`: ${num(a.length)} ${a.length===1?'line end':'line ends'}${yrs(a)?', first known '+(yrs(a).includes(' to ')?'years ':'year ')+yrs(a):''}`)],()=>folk(a,12)))):'')}
+ const redraw=()=>{st.n=15;drawPlaces();drawTime()}
+ const sel=(id,k,label,o)=>h('select',{id,'aria-label':label,onchange:e=>{const v=e.target.value;st[k]=k==='l'?+v:v;st.bin=null;redraw()}},o.map(([v,t])=>h('option',{value:v,selected:st[k]===v},t)))
+ const seg=h('div.seg',{role:'group','aria-label':'Width of each column'},[[25,'25 years'],[50,'50 years']].map(([v,t])=>h('button',{type:'button','aria-pressed':String(st.step===v),onclick:e=>{st.step=v;st.bin=null;for(const b of seg.children)b.setAttribute('aria-pressed',String(b===e.currentTarget));drawTime()}},t)))
+ redraw()
+ const whose=VIEW.all?'the whole tree':VIEW.one!=null?`the ${VIEW.s} line`:`${VIEW.s}’s side`
+ return {view:[
+  h('section.band',h('h1','Where the lines stop, by place and time'),h('p.lede.ws-lead',lead()),
+   h('p.soft',{style:'margin-top:10px;max-width:70ch'},`A line end is an ancestor with no proven father, no proven mother, or neither. This page counts them for ${whose} and sorts them by the parish they are tied to and by their first known year, because one church book, tax roll or court book can answer for many of them at once.`),
+   h('div.whys.ws-tiles',[[ends.length,'line ends in all'],[both,'of them have both parents missing'],[ends.length-both,'have one parent found and the other missing'],[poss,'have a possible parent named, waiting for proof'],[ALL.length,ALL.length===1?'place holds them':'places hold them'],[how.none,how.none===1?'line end has no place at all':'line ends have no place at all']].map(([n,t])=>h('div',h('b',num(n)),h('span',t)))),
+   busy?h('p.soft',{style:'margin-top:16px;max-width:70ch'},`The fifty years with the most first known years are ${busy[0]} to ${busy[0]+49}, with ${num(busy[1])} line ends.`,ends.length>dated.length?` ${num(ends.length-dated.length)} line ends have no year at all.`:''):'',
+   h('p.row',{style:'margin-top:18px'},h('a.btn',{href:'#research'},'Research'),h('a.btn',{href:'#depth'},'The chart of every line'))),
+  h('section.band.wash',h('h2','By place'),h('p.soft',{style:'margin-top:8px;max-width:70ch'},'Each row is one parish. Where the map gives no parish, the row is the municipality, which is the local district of today. Open a row to see the people, the most recent first. A line stops at an ancestor whose parents are not proven. It does not mean the old books run out there.'),
+   h('div.row',{style:'margin-top:16px'},VIEW.lines.length>1&&sel('wsl','l','Family line',lineOpts('All families')),lands.length>1&&sel('wsc','c','Country',[['','All countries'],...lands.map(([c,n])=>[c,`${land(c)} (${num(n)})`])]),sel('wsk','k','Show',SHOW)),
+   say,marks(),list),
+  h('section.band',h('div.split2',h('h2','By time'),seg),h('p.soft',{style:'margin-top:8px;max-width:72ch'},'Each column counts the line ends whose first known year falls in those years. The first known year is the earliest year the record gives for a person. It is often a birth year, but it can be a marriage, a tax list or a death. The family, country and kind chosen above apply here too. Choose a column to list the people.'),
+   h('div.why.ws-why',h('h3','Before the church books'),h('p','Before the books a line can only be followed through tax rolls, court records, land deeds and probates. A probate is the official list of what a dead person owned, made to share it among the heirs.'),h('p.soft','A person’s parents were born a generation earlier. So a line can stop some years after the books begin and still be waiting for a record from before them.')),
+   marks(h('span',h('i.ws-wl'),'When the parish registers begin')),time),
+  h('section.band.wash',h('h2','How this page counts'),
+   h('p',{style:'margin-top:10px;max-width:72ch'},`The Research page counts ${num(S.ends.length)} lines that stop with both parents missing, and ${num(S.half.length)} ancestors with one parent found and the other missing. This page counts both together, ${num(S.gaps.length)}, because in each case a parent is still to be found. Of the ${num(poss)} with a possible parent named, ${num(ends.filter(x=>x.why==='poss'&&!x.half).length)} have both parents missing and ${num(ends.filter(x=>x.why==='poss'&&x.half).length)} have one parent found.`,ends.length<S.gaps.length?` ${num(S.gaps.length-ends.length)} of them are left out here to keep recent people private.`:''),
+   h('p',{style:'margin-top:10px;max-width:72ch'},`Where each person is placed: ${num(how.home)} by their home place on the map. ${num(how.map)} by another place on the map where the record names them. ${num(how.text+how.born+how.died)} by a place name written on the person that matches a parish or a single farm on the map (${num(how.text)} from the home place, ${num(how.born)} from the birth line and ${num(how.died)} from the death line). ${num(how.written)} have a place written that cannot be matched yet, and ${num(how.none)} have no place at all.`),
+   h('p.soft',{style:'margin-top:10px;max-width:72ch'},'A place counts under its parish where the map names one, and otherwise under its municipality. Someone who moved is counted once, at the home place the record gives. An ancestor who is on two family lines is counted once in the totals and shows under both families in the family filter.'))]}}
 }
 
 ;
@@ -2272,7 +2721,7 @@ routes.research=async()=>{
    h('p',{style:'margin-top:20px'},h('a.btn',{href:'#progress'},`All ${num(S.open.length)} links to settle`))),
   VIEW.all&&TRAIL.length?h('section.band.wash',h('h2','Day by day'),trailTable(S)):'',
   h('section.band',h('div.rnow',{style:'margin-top:0'},h('h2',`${num(S.n[0])} of ${num(tot)} parent links are found in records`),ratingBar(S),
-   h('div.doors',[['progress','Links to settle','Every link not proven yet, and the next step for each'],['journal','Research journal',`${num(events)} decisions and notes, with the record behind each`],['records','Records',`${num(R.length)} old pages, searchable by year, kind and country`],['depth','Depth','The chart of every line, and each generation’s count'],['thread','What rests on each link','Choose a link and see which ancestors depend on it'],['learn-kin','Ancestors on more than one line','Why the tree holds fewer separate people than it has places'],['learn-checks','Dates worth a second look','Dates that fit together badly']].map(door)))),
+   h('div.doors',[['progress','Links to settle','Every link not proven yet, and the next step for each'],['journal','Research journal',`${num(events)} decisions and notes, with the record behind each`],['records','Records',`${num(R.length)} old pages, searchable by year, kind and country`],['depth','Depth and work list','The chart of every line, one generation at a time, who to look for next, and what changed'],['stops','Where lines stop','The same line ends grouped by parish and by period'],['review','Research by ancestor','What the record holds for each ancestor, and what each one still lacks'],['thread','What rests on each link','Choose a link and see which ancestors depend on it'],['learn-kin','Ancestors on more than one line','Why the tree holds fewer separate people than it has places'],['learn-checks','Dates worth a second look','Dates that fit together badly']].map(door)))),
   deck.length?h('section.band.wash',h('div.split2',h('h2','From the archive'),h('a.btn',{href:'#records'},`All ${num(R.length)} records`)),h('p.lede','Old pages, read out in plain English. Turn a card over for the words as they were written.'),recDeck(deck,R0)):''].filter(Boolean)}}
 // More: everything that is not a family, the tree or the map, as one plain list.
 routes.more=async()=>{
