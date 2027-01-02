@@ -10,7 +10,7 @@ function h(tag,props,...kids){
  e.append(...kids.flat(3).filter(k=>k!=null&&k!==false&&k!==''));return e
 }
 // A copy opened straight from a folder can't fetch files, so open.html carries the data in data.js.
-const PACK=new Set(['health','notables','lines','world','open','years','clans','about','find','tales','tour','learn']),cache={},load=n=>cache[n]??=window.DATA?.[n]?Promise.resolve(window.DATA[n]):PACK.has(n)?load('pack').then(p=>p[n]):fetch('data/'+n+'.json?v=map34').then(r=>{if(!r.ok)throw Error('Could not load '+n);return r.json()}).catch(e=>{delete cache[n];throw e})
+const PACK=new Set(['health','notables','lines','world','open','years','clans','about','find','tales','tour','learn']),cache={},load=n=>cache[n]??=window.DATA?.[n]?Promise.resolve(window.DATA[n]):PACK.has(n)?load('pack').then(p=>p[n]):fetch('data/'+n+'.json?v=map34a1').then(r=>{if(!r.ok)throw Error('Could not load '+n);return r.json()}).catch(e=>{delete cache[n];throw e})
 // Replace an element's children, leaving out anything empty or false.
 const setKids=(el,...kids)=>(el.replaceChildren(...kids.flat(3).filter(k=>k!=null&&k!==false&&k!=='')),el)
 let P=[],down=[]
@@ -2575,7 +2575,7 @@ const PLAIN=new Set('january february march april may june july august september
 const short=n=>n.split(/[,·(]/)[0].trim()
 // The place book: names to parishes, worked out once from geo.js and the map's own dots.
 const book=pl=>{if(pl.wbook)return pl.wbook
- const UP={},DOT=new Map,NAMES={};for(const [c,cs] of Object.entries(GEO.T)){UP[c]={};NAMES[c]=new Map;for(const [co,ds] of Object.entries(cs))for(const [di,ps] of Object.entries(ds))for(const p of ps){UP[c][p]=[co,di];NAMES[c].set(keyOf(p),{p,top:1});for(const n of GEO.A[c]?.[p]||[])NAMES[c].set(keyOf(n),{p,top:1})}}
+ const UP={},DOT=new Map,NAMES={},later=[];for(const [c,cs] of Object.entries(GEO.T)){UP[c]={};NAMES[c]=new Map;for(const [co,ds] of Object.entries(cs))for(const [di,ps] of Object.entries(ds))for(const p of ps){UP[c][p]=[co,di];NAMES[c].set(keyOf(p),{p,top:1});for(const n of GEO.A[c]?.[p]||[])NAMES[c].set(keyOf(n),{p,top:1})}}
  const add=(c,p,name,leaf,k)=>{const key=keyOf(name);if(!key)return;const m=NAMES[c]??=new Map,o=m.get(key);if(o?.top)return;if(!o)m.set(key,{at:[{p,leaf,k}]});else{const x=o.at.find(x=>x.p===p);if(!x)o.at.push({p,leaf,k});else if(x.k==null){x.k=k;x.leaf=leaf}}}
  const dot=new Map;for(const [c,ps] of Object.entries(GEO.D))for(const [p,a] of Object.entries(ps))for(const n of a)dot.set(n,[c,p])
  for(const p of pl.places){const a=Object.fromEntries(p.about||[]),R=String(a.Region||'').split(',').map(x=>x.trim()),c0=R.at(-1)==='USA'?'United States':R.at(-1);let c,co,di,pa;const d=dot.get(p.n)
@@ -2583,8 +2583,10 @@ const book=pl=>{if(pl.wbook)return pl.wbook
   else if(c0==='United States'){c=c0;co=R.at(-2)||'';const cm=p.n.match(/([A-Z][\w ]+ County)/);di=R.length>2?R[0]:cm?cm[1].replace(/^.*·\s*/,''):a.Municipality||'';if(di===short(p.n)&&!/County$/.test(di))di+=' County';pa=short(p.n.split(' · ').find(x=>/Township/.test(x))||p.n).replace(/^.*Hayti.*$/,'Hayti');if(/rural Hayti/.test(p.n))pa='Hayti'}
   else{c=c0;const t=keyOf(a.Parish||p.n.split(/[,·(]/)[1]||''),hit=UP[c]&&NAMES[c].get(t);if(hit?.top){pa=hit.p;[co,di]=UP[c][pa]}else{co=R.length>1?R[0]:'';di='';pa=short(a.Parish||p.n)}}
   if(c==='United States'&&/^[\w ]+ County$/.test(pa)){DOT.set(p.i,{c,co,di:pa,pa:'',leaf:'',k:p.i,exact:'county'});continue}
-  const exact=(p.about.find(x=>x[0]==='Precision')||[])[1]||'',name=short(p.n),same=keyOf(name)===keyOf(pa)||/^(Only the parish|Village or parish center|The village or town)/.test(exact)&&(keyOf(name).startsWith(keyOf(pa))||/district|parish\b/i.test(p.n)&&!/\(.*parish|, .*parish/i.test(p.n)),leaf=same?'':name
-  DOT.set(p.i,{c,co,di,pa,leaf,k:p.i,exact});NAMES[c]??=new Map;if(same){if(!NAMES[c].has(keyOf(pa)))NAMES[c].set(keyOf(pa),{p:pa,top:1});UP[c]??={};UP[c][pa]??=[co,di]}else{UP[c]??={};UP[c][pa]??=[co,di];for(const n of new Set([name,short(a['Modern name']||''),short(a['As written']||''),...[...p.n.matchAll(/\(([^)]+)\)/g)].map(m=>short(m[1])).filter(x=>!/parish|county|now |once |manor|municip|farm|village|amt/i.test(x))]))add(c,pa,n,leaf,p.i)}}
+  const exact=(p.about.find(x=>x[0]==='Precision')||[])[1]||'',name=short(p.n),same=keyOf(name)===keyOf(pa)||/^(Only the parish|Village or parish center|The village or town)/.test(exact)&&((keyOf(name)+' ').startsWith(keyOf(pa)+' ')||/district|parish\b/i.test(p.n)&&!/\(.*parish|, .*parish/i.test(p.n)),leaf=same?'':name
+  DOT.set(p.i,{c,co,di,pa,leaf,k:p.i,exact});NAMES[c]??=new Map;if(same){if(!NAMES[c].has(keyOf(pa)))NAMES[c].set(keyOf(pa),{p:pa,top:1});UP[c]??={};UP[c][pa]??=[co,di]}else{UP[c]??={};UP[c][pa]??=[co,di];add(c,pa,name,leaf,p.i);for(const n of new Set([short(a['Modern name']||''),short(a['As written']||''),...[...p.n.matchAll(/\(([^)]+)\)/g)].map(m=>short(m[1])).filter(x=>!/parish|county|now |once |manor|municip|farm|village|amt/i.test(x))]))later.push([c,pa,n,leaf,p.i])}}
+ // A dot's other names count only where no dot has that name as its own.
+ for(const x of later)add(...x)
  for(const [c,ps] of Object.entries(GEO.N))for(const [p,a] of Object.entries(ps))for(const n of a)add(c,p,n,n,null)
  // Township names are often written without the word.
  if(NAMES['United States'])for(const [k,o] of [...NAMES['United States']])if(o.top&&/ Township$/.test(o.p)){const s=keyOf(o.p.replace(/ Township$/,''));if(!NAMES['United States'].has(s))NAMES['United States'].set(s,o)}
@@ -2624,9 +2626,9 @@ async function read(){if(memo)return memo
   const d=D.get(p.i)||{},hint=(String(d.side||'').match(/Denmark|Norway|Finland/)||[])[0]||['Denmark','Norway','Finland','Finland'][p.l],tie=(TIE.get(p.i)||[]).filter(t=>!t[2]),role=r=>{const t=(d.places||[]).find(x=>x[0]!=null&&!x[2]&&r.test(String(x[1]).split(' · ').pop())&&String(x[1]).split(' · ').pop().length<50);return t&&B.DOT.get(t[0])}
   const one=(texts,r)=>{let lost=null,wide=null;const q=role(r);for(const t of texts){const s=spot(t,B,hint);if(!s)continue;if(s.lost){lost??=s;continue}if(!s.pa){wide??=s;continue}return q&&same(q,s)&&q.leaf&&!s.leaf?q:s}return q||wide||lost}
   const born=one([d.born,d.baptized],/\b(birth|baptism)\b/),died=one([d.died,d.buried],/\b(death|burial)\b/)
-  // Home: the person's own dot. A dot in the middle of a parish gives way to the farm their page names there.
+  // Home: the person's own dot. A dot elsewhere in the parish gives way to the farm their page names there.
   let home=p.j!=null?B.DOT.get(p.j):null,put='dot';const say=p.h?spot(p.h,B,home?.c||hint):null
-  if(home&&!home.leaf&&say?.leaf&&same(home,say)){home=say;put='page'}
+  if(home&&say?.leaf&&same(home,say)&&say.leaf!==home.leaf&&!keyOf(home.leaf).includes(keyOf(say.leaf))){home=say;put='page'}
   if(!home&&say&&!say.lost&&say.pa){home=say;put='page'}
   if(!home&&tie.length){home=B.DOT.get(tie.slice().sort((a,b)=>rank(a[1])-rank(b[1])||a[0]-b[0])[0][0]);put='tie'}
   if(!home&&say){home=say;put='page'}
@@ -2682,7 +2684,7 @@ routes.where=async arg=>{
   const C=[
    ['country','On a dot in a country their family did not come from',`The dot is in Denmark, Norway or Finland, but the person belongs to a family from another of the three, and neither their birth nor their death is written there. Some are real moves, such as the Finns who went to the Arctic coast. One that makes no sense is usually a wrong number in the data.`,L.filter(r=>['Denmark','Norway','Finland'].includes(r.hint)).flatMap(r=>{const t=r.tie.map(t=>M.B.DOT.get(t[0])).find(s=>['Denmark','Norway','Finland'].includes(s.c)&&s.c!==r.hint&&r.born?.c!==s.c&&r.died?.c!==s.c);return t?[[r.i,`on the dot “${land.get(t.k).n}”. The family is from ${r.hint}.`]]:[]})],
    ['both','Born and died in one parish, but the home is in another','The home may be right, if they moved and came back. If not, the home dot is wrong.',L.filter(r=>has(r.home)&&has(r.born)&&has(r.died)&&eq(r.born,r.died)&&!eq(r.home,r.born)).map(r=>[r.i,`born and died in ${r.born.pa}. Home: ${label(r.home)}.`])],
-   ['farm','The farm is written, but the dot is the middle of the parish','Their record names a farm, while their dot is the parish itself. Moving the dot fills in the lowest level of the table.',L.filter(r=>r.put==='page'&&P[r.i].j!=null&&!M.B.DOT.get(P[r.i].j).leaf).map(r=>[r.i,`the record says ${label(r.home)}. The dot is ${land.get(P[r.i].j).n}.`])],
+   ['farm','The farm is written, but the dot is somewhere else in the parish','Their record names a farm, while their dot is the parish itself or another place in it. The table uses the farm.',L.filter(r=>r.put==='page'&&P[r.i].j!=null&&M.B.DOT.get(P[r.i].j).leaf!==r.home.leaf).map(r=>[r.i,`the record says ${label(r.home)}. The dot is ${land.get(P[r.i].j).n}.`])],
    ['born','Born in one parish, home in another','Mostly husbands, wives and tenants who moved, so this is a list to read through, not a list of errors.',L.filter(r=>has(r.home)&&has(r.born)&&!eq(r.home,r.born)&&!(has(r.died)&&eq(r.born,r.died))).map(r=>[r.i,`born: ${label(r.born)}. Home: ${label(r.home)}.`])],
    ['off','Ancestors with no dot on the map','They are in the tree and in the table above if any place is written, but the map can’t show them yet.',L.filter(r=>VIEW.A.has(r.i)&&!M.LV.places.some(p=>p.who.some(x=>x[0]===r.i))).map(r=>[r.i,r.all.length?r.all[0].lost?'written: '+r.all[0].lost:'counted above at '+label(r.all[0])+'.':'no place in the record.'])]]
   checks.replaceChildren(...C.map(([id,t,say,a])=>{const box=h('div'),d=h('details.wh-c',{id:'wh-'+id,open:m0===id},h('summary',h('b',num(a.length)),h('span',t)),h('p.soft',say),box);const fill=()=>{if(!d.open||box.firstChild)return;let n=25;const go1=()=>box.replaceChildren(a.length?plist(a.slice(0,n).map(([i,x])=>plink(i,x))):h('p','None right now.'),a.length>n?h('button.btn',{type:'button',onclick:()=>{n+=100;go1()}},`Show more (${num(a.length-n)} left)`):'');go1()};d.addEventListener('toggle',fill);fill();return d}))}
