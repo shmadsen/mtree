@@ -836,9 +836,9 @@
 {"i":834,"n":"Antti Laurinpoika Moilanen","l":2,"u":[[832,2],[833,2]],"d":"c. 1672 – 1732","y":1672,"e":1732,"h":"Puolanka","j":165,"w":"m","g":10,"b":2},
 {"i":835,"n":"Jaakko Antinpoika Moilanen","l":2,"u":[[834,2]],"d":"Dates unknown","h":"Puolanka","j":165,"w":"m","g":9,"b":2},
 {"i":836,"n":"Elina Tiikkaja","l":2,"u":[],"d":"c. 1696","y":1696,"h":"Puolanka","j":165,"g":9,"b":2,"w":"f"},
-{"i":837,"n":"Matts Jaakonpoika Moilanen","l":2,"u":[[835,2],[836,2]],"d":"c. 1745","y":1745,"h":"Veneheitto","j":168,"w":"m","g":8,"b":2},
-{"i":838,"n":"Lisa Hauru","l":2,"u":[],"d":"c. 1737","y":1737,"h":"Veneheitto","j":168,"w":"f","g":8,"b":2},
-{"i":839,"n":"Olof Matinpoika Moilanen","l":2,"u":[[837,2],[838,2]],"d":"c. 1763 – 1808","y":1763,"e":1808,"h":"Puolanka","j":165,"w":"m","g":7,"b":0},
+{"i":837,"n":"Matts Jaakonpoika Moilanen","l":2,"u":[[835,2],[836,2]],"d":"c. 1745","y":1745,"h":"Veneheitto","j":168,"w":"m","g":8,"b":0},
+{"i":838,"n":"Lisa Hauru","l":2,"u":[],"d":"c. 1737","y":1737,"h":"Veneheitto","j":168,"w":"f","g":8,"b":1},
+{"i":839,"n":"Olof Matinpoika Moilanen","l":2,"u":[[837,0],[838,1]],"d":"c. 1763 – 1808","y":1763,"e":1808,"h":"Puolanka","j":165,"w":"m","g":7,"b":0},
 {"i":840,"n":"Lars Torvinen","l":2,"u":[[2758,0],[2759,0]],"d":"20 Mar 1736 – 1790","y":1736,"e":1790,"h":"Puolanka","j":165,"w":"m","g":8,"b":0},
 {"i":841,"n":"Anna Moilanen of Puolanka","l":2,"u":[[2754,0],[2755,0]],"d":"b. 1748","y":1748,"h":"Puolanka","j":165,"w":"f","g":8,"b":0},
 {"i":842,"n":"Britha Larsdotter Torvinen","l":2,"u":[[840,0],[841,0]],"d":"b. 1771","y":1771,"h":"Puolanka","j":165,"w":"f","g":7,"b":0},
@@ -1632,7 +1632,7 @@
 {"i":1630,"n":"Caisa Henriksdotter Seppälä","l":3,"u":[[1837,0],[1838,0]],"g":7,"b":0,"d":"1768 – 1830","y":1768,"e":1830,"h":"Vihanti","j":251,"w":"f","t":1},
 {"i":1631,"n":"Britta Mattsdotter of Katajala","l":3,"u":[[1646,0],[1647,0]],"g":6,"b":0,"d":"b. 1804","y":1804,"h":"Korplax","j":294,"w":"f"},
 {"i":1632,"n":"Erik Michelsson Niemi / Knutila","l":3,"u":[[1634,0],[1635,0]],"g":7,"b":0,"d":"1771 – 1843","y":1771,"e":1843,"h":"Ylivieska","j":249,"w":"m","t":1},
-{"i":1633,"n":"Margareta Thomasdotter of Niemi","l":3,"u":[],"g":7,"b":0,"d":"1772 – 1861","y":1772,"e":1861,"h":"Ylivieska","j":249,"w":"f","t":1},
+{"i":1633,"n":"Margareta Thomasdotter of Niemi","l":3,"u":[[2778,0],[2779,2]],"g":7,"b":0,"d":"1772 – 1861","y":1772,"e":1861,"h":"Ylivieska","j":249,"w":"f","t":1},
 {"i":1634,"n":"Michel Michelsson Niemi / Knutila","l":3,"u":[[1636,0],[1637,0]],"g":8,"b":0,"d":"1727–1784","y":1727,"e":1784,"h":"Ylivieska","j":249,"w":"m"},
 {"i":1635,"n":"Lisa Eriksdotter Rahkola","l":3,"u":[[1638,0],[1639,0]],"g":8,"b":0,"d":"1729–1791","y":1729,"e":1791,"h":"Ylivieska","j":249,"w":"f","t":1},
 {"i":1636,"n":"Michel Henriksson Niemi / Knutila","l":3,"u":[[1640,0],[1641,0]],"g":9,"b":0,"d":"1692 – 1774","y":1692,"e":1774,"h":"Ylivieska","j":249,"w":"m"},
@@ -2776,5 +2776,9 @@
 {"i":2774,"n":"Rognald Lassesen Refsdal","l":1,"u":[],"g":11,"b":1,"d":"c. 1651 – living 1701, Refsdal","y":1651,"h":"Refsdal, Vik","w":"m"},
 {"i":2775,"n":"Anders Olsen Tenold","l":1,"u":[],"g":10,"b":1,"d":"c. 1651 – living 1701, Tenål","y":1651,"h":"Tenål, Vik","w":"m"},
 {"i":2776,"n":"Pehr Röntynen","l":3,"u":[],"g":10,"b":0,"d":"b. 1696, Nuasjärvi No. 7 Kuosmala","y":1696,"h":"Nuasjärvi, Sotkamo","j":197,"w":"m"},
-{"i":2777,"n":"Lisa Kärnä","l":3,"u":[],"g":10,"b":0,"d":"b. 1698, Nuasjärvi No. 7 Kuosmala","y":1698,"h":"Nuasjärvi, Sotkamo","j":197,"w":"f"}
+{"i":2777,"n":"Lisa Kärnä","l":3,"u":[],"g":10,"b":0,"d":"b. 1698, Nuasjärvi No. 7 Kuosmala","y":1698,"h":"Nuasjärvi, Sotkamo","j":197,"w":"f"},
+{"i":2778,"n":"Tuomas Tuomaanpoika Harju","l":3,"u":[[2780,1],[2781,2]],"f":"Thomas Thomasson Harju","g":8,"b":0,"d":"1732 – 1787","y":1732,"e":1787,"h":"Nivala","w":"m"},
+{"i":2779,"n":"Liisa Niilontytär Sipilä","l":3,"u":[],"f":"Lisa Nilsdotter","g":8,"b":2,"d":"Dates unknown","h":"Nivala","w":"f"},
+{"i":2780,"n":"Thomas Johansson Harju","l":3,"u":[],"g":9,"b":1,"d":"1699 – 1787","y":1699,"e":1787,"h":"Nivala","w":"m"},
+{"i":2781,"n":"Carin, wife of Thomas Johansson Harju","l":3,"u":[],"g":9,"b":2,"d":"Dates unknown","h":"Nivala","w":"f"}
 ]
