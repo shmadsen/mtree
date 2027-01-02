@@ -10,7 +10,7 @@ function h(tag,props,...kids){
  e.append(...kids.flat(3).filter(k=>k!=null&&k!==false&&k!==''));return e
 }
 // A copy opened straight from a folder can't fetch files, so open.html carries the data in data.js.
-const PACK=new Set(['health','notables','lines','world','open','years','clans','about','find','tales','tour','learn']),cache={},load=n=>cache[n]??=window.DATA?.[n]?Promise.resolve(window.DATA[n]):PACK.has(n)?load('pack').then(p=>p[n]):fetch('data/'+n+'.json?v=map37').then(r=>{if(!r.ok)throw Error('Could not load '+n);return r.json()}).catch(e=>{delete cache[n];throw e})
+const PACK=new Set(['health','notables','lines','world','open','years','clans','about','find','tales','tour','learn']),cache={},load=n=>cache[n]??=window.DATA?.[n]?Promise.resolve(window.DATA[n]):PACK.has(n)?load('pack').then(p=>p[n]):fetch('data/'+n+'.json?v=map38').then(r=>{if(!r.ok)throw Error('Could not load '+n);return r.json()}).catch(e=>{delete cache[n];throw e})
 // Replace an element's children, leaving out anything empty or false.
 const setKids=(el,...kids)=>(el.replaceChildren(...kids.flat(3).filter(k=>k!=null&&k!==false&&k!=='')),el)
 let P=[],down=[]
@@ -1406,7 +1406,7 @@ const FAMQ3=[['causes','What did they die of?','Shows each cause of death in the
 ;
 // learn.js
 // Learn: what the record shows when it is counted.
-{const MN=['January','February','March','April','May','June','July','August','September','October','November','December'],pc=(a,b)=>b?Math.round(a/b*100)+'%':'0%',st={l:-1,name:null}
+{const MN=['January','February','March','April','May','June','July','August','September','October','November','December'],pc=(a,b)=>b?Math.round(a/b*100)+'%':'0%',st={l:-1}
 const who=(ids,n=12)=>plist(ids.slice(0,n).map(i=>plink(i,kin(P[i]))))
 // A table of the same numbers, for anyone who would rather read than look.
 const nums=(head,rows)=>h('details.nums',h('summary','Show the numbers'),h('div',h('table.tbl',h('thead',h('tr',head.map(t=>h('th',t)))),h('tbody',rows.map(r=>h('tr',r.map(c=>h('td',String(c)))))))))
@@ -1534,17 +1534,15 @@ const LQ=[['Their lives',[['names','What were they called?'],['work','What did t
  ['Hard times',[['seasons','When in the year were they born, and when did they die?'],['hard','Did famine and war reach them?'],FAMQ3[0].slice(0,2),FAMQ3[1].slice(0,2),['jail','Was anyone in prison?']]],
  ['Where and how they lived',[FAMQ3[3].slice(0,2),FAMQ3[4].slice(0,2),['where','Which places held the most of them?'],FAMQ3[6].slice(0,2),FAMQ3[5].slice(0,2),['america','Why did they come to America?'],['land','Who claimed land in America?'],['viking','Did they live in Viking country?'],['finds','What was found on the family’s farms?'],['clans','Were they part of a clan?'],['oldwords','What do the old words mean?']]]]
 routes.learn=async at=>{
+ if(at==='names'){location.replace('#names');return routes.names()}
  if(st.v!==VIEW){st.v=VIEW;st.l=VIEW.one??-1}
  const FA=(await load('facts')).filter(f=>!f.who?.length||anyV(f.who)),fst={k:''},fbox=h('div.facts.deck'),fbar=h('div'),fchips=h('div.chips',{style:'margin-top:16px'}),facts=()=>{fbar.replaceChildren(deck(FA.filter(x=>!fst.k||x.k===fst.k),fbox));fchips.replaceChildren(...[['','All '+FA.length],['fun','Fun'],['sad','Sad'],['tie','Ties it together']].map(([k,t])=>h('button.chip',{type:'button','aria-pressed':String(fst.k===k),onclick:()=>{fst.k=k;facts()}},t)))};facts()
- const HE=await load('health'),PL=await load('places'),L=await load('learn'),seas=h('div'),names=h('div'),sect=(id,t,...k)=>h('section.band.lsec',{id:'learn-'+id},h('h2',t),...k)
+ const HE=await load('health'),PL=await load('places'),L=await load('learn'),seas=h('div'),sect=(id,t,...k)=>h('section.band.lsec',{id:'learn-'+id},h('h2',t),...k)
  function seasons(){const f=a=>a.filter(x=>st.l<0||x[0]===st.l),by=a=>MN.map((m,k)=>[m,a.filter(x=>x[1]===k+1).length]),D=by(f(L.died)),B=by(f(L.born)),dn=f(L.died).length,bn=f(L.born).length,sum=(a,ks)=>ks.reduce((s,k)=>s+a[k][1],0),hi=[...B].sort((a,b)=>b[1]-a[1]).slice(0,3).sort((a,b)=>MN.indexOf(a[0])-MN.indexOf(b[0])).map(x=>x[0])
   const spring=sum(D,[2,3,4]),late=sum(D,[6,7,8]),cold=sum(B,[11,0,1,2])
   seas.replaceChildren(h('div.duo2',h('div',h('h3',`Deaths by month, ${dn} ancestors`),cols(D,{unit:'deaths',mark:[D.reduce((m,r,k)=>r[1]<D[m][1]?k:m,0)]}),h('p',dn>40?`March, April and May took ${spring} of the ${dn}, or ${pc(spring,dn)}. July, August and September took ${late}, or ${pc(late,dn)}. An even spread would put ${pc(1,4)} in any three months.`:'Too few exact dates in this family to read a pattern.'),nums(['Month','Deaths'],D)),
    h('div',h('h3',`Births by month, ${bn} ancestors`),cols(B,{unit:'births'}),h('p',bn>40?`${pc(cold,bn)} were born from December through March, against the ${pc(1,3)} an even spread would give. The fullest months are ${hi[0]}, ${hi[1]} and ${hi[2]}.`:'Too few exact birth dates in this family to read a pattern.'),nums(['Month','Births'],B))))}
- function nameBox(){const t=L.names.find(x=>x.k===st.name);if(!t)return'';return h('div.namebox',{style:'--c:var(--btn)'},h('h3',t.k),h('p.tx',t.why),h('p.soft.small',`${t.n} ancestors. Written as `+t.sp.map(x=>x[0]+(x[1]>1?' ('+x[1]+')':'')).join(', ')+'.'),h('p.small',LINE.map((n,l)=>t.l[l]?[h('span.dot',{style:`--c:var(--l${l})`}),n+' '+t.l[l]+'  ']:'')),who(t.ids,8),t.n>8&&h('p.soft.small',`And ${t.n-8} more.`))}
- function drawNames(){const side=s=>{const a=L.names.filter(x=>x.s===s),tot=a.reduce((x,y)=>x+y.n,0),five=a.slice(0,5).reduce((x,y)=>x+y.n,0);return h('div',h('h3',s==='f'?'Women':'Men'),h('p.soft.small',{style:'margin:4px 0 10px'},`${a.slice(0,5).map(x=>x.k).join(', ')}: five names cover ${pc(five,tot)} of the ${tot} ${s==='f'?'women':'men'} counted.`),rowsOf(a.slice(0,12).map(x=>[x.k,x.n,()=>{st.name=st.name===x.k?null:x.k;drawNames()}]),st.name))}
-  names.replaceChildren(h('div.duo2',side('f'),side('m')),nameBox()||h('p.soft.small',{style:'margin-top:12px'},'Choose a name to see what it means and who carried it.'))}
- seasons();drawNames()
+ seasons()
  const ages=L.ages,era=(a,b)=>ages.filter(x=>x[2]>=a&&x[2]<b).map(x=>x[3]),mid=a=>{const s=[...a].sort((x,y)=>x-y);return s.length?Math.round(s[Math.floor(s.length/2)]):0},bins=[15,25,35,45,55,65,75,85,95].map(b=>[b+' to '+(b+9),ages.filter(x=>x[3]>=b&&x[3]<b+10).length])
  const fAge=mid(ages.filter(x=>x[1]==='f').map(x=>x[3])),mAge=mid(ages.filter(x=>x[1]==='m').map(x=>x[3])),g=L.gens,pace=L.pace
  // Median birth year of each generation, with the line carried on to the goal.
@@ -1558,11 +1556,7 @@ routes.learn=async at=>{
    h('div.why',h('h3','Why'),h('p','By March the food put up in autumn was running low, people had spent months indoors together, and fevers moved from farm to farm. Late summer brought fresh food and open air. A spring peak in deaths is the usual pattern in northern farming country before modern medicine.'),h('p','Winter births point back to conceptions in spring and early summer, after the lean months and before the heaviest harvest work.'),
     h('p',`Burial followed death by a middle value of ${bu.med} days (${bu.n} ancestors with both dates). In the Finnish families it was ${bu.fin} days, in the Danish and Norwegian families ${bu.other}. From December to March it was ${bu.cold} days, from June to September ${bu.warm}. Northern Finnish parishes were very large, and the dead often waited for a trip to the church.`),
     h('p',`Baptism came fast. For the ${ba.n} ancestors with both dates, the middle gap was ${ba.med} days, and ${ba.week} were baptized within eight days. Church law in Sweden and Finland from 1686, and in Denmark and Norway from the 1680s, told parents to bring a child to baptism within about eight days.`))),
-  h('section.band.wash.lsec',{id:'learn-names'},h('h2','A handful of names did most of the work'),h('p.lede',`${L.named} ancestors have a first name that can be matched across Danish, Norwegian, Swedish and Finnish spellings. Jens, Hans, Johan and Juho are counted together, because they are one name.`),h('div',{style:'margin-top:22px'},names),
-   h('div.facts3',h('div',h('b.big',pc(gp.hit,gp.n)),h('h3','carry a grandparent’s name'),h('p',`${gp.hit} of ${gp.n} ancestors whose grandparents are known share a name with one of them. Matching them with another family’s grandparents gives ${pc(gp.chance,1)}, so this is custom and not chance. The oldest son was usually named for his father’s father and the oldest daughter for her father’s mother.`)),
-    h('div',h('b.big',pc(pa.hit,pa.n)),h('h3','have a second name made from the father’s first name'),h('p',`${pa.hit} of ${pa.n}. Jens’s son was Jensen and his daughter Jensdatter. In Swedish records the endings are -sson and -dotter, in Finnish -poika and -tytär. The name changed every generation. Fixed family names became law in Denmark in 1828, in Finland in 1920 and in Norway in 1923.`)),
-    h('div',h('b.big',String(L.swap.length)),h('h3','generations trading two names'),h('p',L.swap.map((i,k)=>[k?', son of ':'',h('a',{href:'#person-'+i},P[i].n)]),'. Naming a son for his grandfather makes two names pass back and forth like this.'))),
-   h('div.why',h('h3','The other names'),h('p','Words such as Fretheim, Kollaja or Petäjäjärvi are farm names. In Norway and in Finnish Ostrobothnia a family was called by the farm it lived on, and took a new name when it moved. That is why one man can appear under two or three names.'),h('p.soft.small',`${L.rare.length} first names appear only once in the tree: `+L.rare.join(', ')+'.'))),
+  h('section.band.wash.lsec',{id:'learn-names'},h('h2',namesLead())),
   sect('lives','Those who lived to have children often lived long',h('p.lede',`${ages.length} ancestors have an exact year of birth and of death. The women’s middle age at death is ${fAge}, the men’s ${mAge}.`),h('div.duo2',{style:'margin-top:20px'},h('div',h('h3','Age at death'),cols(bins,{short:2,unit:'ancestors'}),nums(['Age','Ancestors'],bins),h('p',`Born before 1700, the middle age at death is ${mid(era(0,1700))}. Born in the 1700s it is ${mid(era(1700,1800))}, and in the 1800s ${mid(era(1800,1900))}.`),h('p.soft','Read this with care. Every ancestor lived long enough to have a child, so the many children who died young are not here. In these centuries roughly one child in three or four did not reach adulthood.')),h('div',h('h3','The longest lives'),plist(L.oldest.map(([i,a])=>plink(i,a+' years')))))),
   h('section.band.wash.lsec',{id:'learn-gens'},h('h2',`A generation is about ${Math.round(pace.years)} years`),h('p.lede',`Mothers were ${L.parent.f} and fathers ${L.parent.m} at the birth of the child in this tree, at the middle (${L.parent.nf} mothers and ${L.parent.nm} fathers with both years known).`),h('div.duo2',{style:'margin-top:20px'},h('div',h('h3','Mother’s age'),cols(L.parent.hist.slice(0,8).map(r=>[r[0]+' to '+(r[0]+4),r[1]]),{short:2,unit:'mothers'})),h('div',h('h3','Father’s age'),cols(L.parent.hist.map(r=>[r[0]+' to '+(r[0]+4),r[2]]),{short:2,unit:'fathers'}))),nums(['Age','Mothers','Fathers'],L.parent.hist.map(r=>[r[0]+' to '+(r[0]+4),r[1],r[2]])),
    h('div.why',h('h3','How far back is generation 23?'),h('p',`The goal for every line is generation ${GOAL}, counting Scott’s parents as generation 1. The dots show the middle birth year of each generation, and the line carries the tree’s own pace onward. Generation ${GOAL} falls near ${Math.round(pace.at23/10)*10}.`),paceChart(),h('p.soft.small','Dots are the middle birth year, bars the earliest and latest. Small dots rest on fewer than eight people. The dotted line marks the goal.'),nums(['Generation','Ancestors found','With a birth year','Middle birth year','Earliest','Latest'],g.map(r=>[r[0],r[5],r[1],Math.round(r[2]),r[3],r[4]])),
@@ -1581,12 +1575,149 @@ routes.learn=async at=>{
 wordSect(),
   sect('checks','Dates worth a second look',h('p.lede',L.check.length?'These dates fit together badly. Each is a question for the research, and nothing here changes a rating.':'No date questions are open.'),L.check.length?h('ul.brief',{style:'margin-top:14px'},L.check.map(c=>h('li',c.t,' ',h('a',{href:'#person-'+c.c},'Open')))):'',h('p.soft.small',{style:'margin-top:16px;max-width:75ch'},'The check looks for a mother under 17 or over 47, a father under 18 or over 62, a child born after a parent died, and a life over 100 years. Rough dates get more room.'))]
  // One question to a page. With no question chosen, the page is the list of questions, each with its answer in a line.
- const by=Object.fromEntries(view.filter(s=>s.id).map(s=>[s.id.slice(6),s])),asks=LQ.flatMap(g=>g[1]),ask=Object.fromEntries(asks),said=k=>{const s=by[k],t=s?.querySelector('h2')?.textContent||'';if(!/\?$/.test(t)&&!/^(causes|book|finds|oldwords)$/.test(k))return t;let l='';for(const x of (s?.querySelector('.lede')?.textContent||'').match(/[^.!?]+[.!?]+(?=\s|$)/g)||[]){l+=x;if(l.length>44)break}l=l.trim();return (l.length>150?l.slice(0,l.lastIndexOf(' ',140))+'…':l)||t},qcard=([k,q])=>h('a.qcard',{href:'#learn-'+k},h('b',q),h('span',said(k)))
+ const by=Object.fromEntries(view.filter(s=>s.id).map(s=>[s.id.slice(6),s])),asks=LQ.flatMap(g=>g[1]),ask=Object.fromEntries(asks),said=k=>{const s=by[k],t=s?.querySelector('h2')?.textContent||'';if(!/\?$/.test(t)&&!/^(causes|book|finds|oldwords)$/.test(k))return t;let l='';for(const x of (s?.querySelector('.lede')?.textContent||'').match(/[^.!?]+[.!?]+(?=\s|$)/g)||[]){l+=x;if(l.length>44)break}l=l.trim();return (l.length>150?l.slice(0,l.lastIndexOf(' ',140))+'…':l)||t},qcard=([k,q])=>h('a.qcard',{href:k==='names'?'#names':'#learn-'+k},h('b',q),h('span',said(k)))
  if(by[at]){const s=by[at],k=asks.findIndex(x=>x[0]===at),next=[1,2,3].map(d=>asks[(Math.max(k,-1)+d)%asks.length]);s.classList.remove('wash');const t2=s.querySelector('h2');if(t2)t2.replaceWith(h('h1',[...t2.childNodes]))
   return {view:[h('nav.lback',{'aria-label':'Back'},h('a',{href:'#learn'},'All family facts'),ask[at]&&h('span',ask[at])),s,h('section.band.wash.lnext',h('h2','More questions'),h('div.qgrid',next.map(qcard)))]}}
  return {view:[h('section.band.lhead',h('h1','Family facts'),h('p.lede','Plain answers, counted from the ancestors in the tree. Choose a question.',VIEW.all?'':' These answers count all four families.'),h('a.qcard.qlead',{href:'#learn-facts'},h('b',`${FA.length} things worth knowing`),h('span','Fun, sad and odd facts about your people and their places, a card at a time.'))),
   ...LQ.map(([t,qs],k)=>h('section.band.qsec'+(k%2?'':'.wash'),h('h2',t),h('div.qgrid',qs.map(qcard))))]}
 }}
+
+;
+// names.js
+// The names in the family: how often each was used, the English version, what it means and who carried it. Counted from the tree when opened.
+// Scott, 1 Jan 2027: "i'd like to see the popular names again and what the english version is".
+// Each row: [key in the older list, sex, English version ('' = no everyday English form), every spelling in the tree, meaning (only where the older list has none)].
+{const NM=`Johan|m|John|Johan Hans Jens Juho John Johannes Jon Jöns Hannu
+Matts|m|Matthew|Matts Matti Mats Mads Mathis Matias Mathias Mattis
+Anders|m|Andrew|Anders Antti
+Olof|m|Olaf|Ole Olof Olli Olavi
+Henrik|m|Henry|Henrik Heikki Henric Heinrich Hindrich
+Jakob|m|Jacob or James|Jacob Jaakko Jakob Jaakob Jep
+Per|m|Peter|Pehr Peder Pekka Per Pietari Petrus Peter
+Lars|m|Lawrence|Lars Lauri Laurits Lasse Laurs
+Erik|m|Eric|Erik Erkki Erich
+Mikko|m|Michael|Michel Mikko Mikkel Mickel
+Nils|m|Nicholas|Niels Nils Niilo Claus Klaus
+Thomas|m|Thomas|Thomas Tuomas
+Christen|m|Christian|Christen Kristen Christian Christer
+Paul|m|Paul|Påhl Paavo Poul Povel Paul Påfvel
+Simon|m|Simon|Simo Simon
+Staffan|m|Stephen|Staffan Tapani Stephan
+Knud|m|Canute|Knut Knud
+Søren|m||Søren
+Iver|m|Ivor|Iver Ivar
+Sjur|m|Sigurd|Sjur Severt Siur
+Esko|m||Eskil Eskel Esko
+Jørgen|m|George|Jørgen Yrjö Jöran
+Arne|m||Arne
+Klemet|m|Clement|Klemet Clemens Clement Clemet
+Mons|m|Magnus|Mons Mogens
+Ludvig|m|Louis|Ludvig
+Gunder|m||Gunder
+Daniel|m|Daniel|Daniel|From the Hebrew, “God is my judge”.
+Mårten|m|Martin|Mårten Martti|From the Latin Martinus, after Mars, the Roman god of war. Martti is the Finnish form.
+Bertil|m|Bartholomew|Bertil Berthel Perttu|From the Aramaic for “son of Talmai”. Perttu is the Finnish short form, and Swedish-speaking clerks often wrote it Bertil.
+Joseph|m|Joseph|Joseph Jooseppi Josef|From the Hebrew, “he will add”.
+Zachris|m|Zachary|Zachris|From the Hebrew, “God has remembered”.
+Philip|m|Philip|Philip|From the Greek, “lover of horses”.
+Isak|m|Isaac|Isak|From the Hebrew, “he laughs”.
+Håkan|m||Håkan|From the Old Norse Hákon, “high son”. It was the name of several Norwegian kings.
+Christopher|m|Christopher|Christopher|From the Greek, “bearer of Christ”. Saint Christopher was the patron of travelers.
+Grels|m|Gregory|Grels Gregers Grell|From the Greek, “watchful”. Grels is the form used in Finland, Gregers the Danish and Norwegian one.
+Svend|m||Svend Svein|From the Old Norse sveinn, “boy” or “young man”.
+Carl|m|Charles|Carl Charles Kalle|From an old Germanic word for a free man. Kalle is the everyday Finnish form.
+Alf|m||Alf|Old Norse for “elf”. It is not the English Alf, which is short for Alfred.
+Gabriel|m|Gabriel|Gabriel|From the Hebrew, “God is my strength”.
+Rasmus|m|Erasmus|Rasmus|From the Greek, “beloved”. Saint Erasmus was a patron of sailors.
+Endre|m||Endre|A Norwegian name from the Old Norse Eindriði. It is not a form of Andrew.
+Syver|m||Syver|A Norwegian form of Sivert or Sigvard, from the Old Norse for “victory”.
+Abraham|m|Abraham|Abraham Abram Aapo|The father of many nations in the Bible. Aapo is the Finnish form.
+Amund|m||Amund|Old Norse. The last part means “protector”.
+Bo|m||Bo|Old Norse, “one who has a household”.
+Ellend|m||Ellend|From the Old Norse Erlendr, “stranger” or “foreigner”.
+Gustaf|m|Gustave|Gustaf Kustaa|A Swedish royal name. Kustaa is the Finnish form.
+Ingebrigt|m||Ingebrigt|Old Norse: the god Ing, and “bright”.
+Rognald|m|Ronald|Rognald Ragvald|From the Old Norse Rögnvaldr, “ruler with counsel”. Ronald came into English through Scotland from the same name.
+Salomon|m|Solomon|Salomon|From the Hebrew word for peace.
+Villum|m|William|Villum|Old German: “will” and “helmet”.
+Marcus|m|Mark|Marcus|A Roman name, probably from Mars, the god of war.
+Samuel|m|Samuel|Samuel|Hebrew, perhaps “name of God”.
+Jesper|m|Jasper|Jesper Caspar|The name tradition gives to one of the three wise men.
+Torsten|m|Thurston|Torsten Tosten|Old Norse: “Thor’s stone”.
+Terkild|m||Terkild Terchild Kield|Old Norse: Thor, and “kettle” or “helmet”. Kield comes from the second half.
+Elling|m||Elling|A Norwegian name, from Erling, “descendant of a chieftain”.
+Jonas|m|Jonah|Jonas Joonas|From the Hebrew for “dove”.
+Elias|m|Elijah|Elias|From the Hebrew, “my God is Yahweh”.
+Bengt|m|Benedict|Bengt|From the Latin, “blessed”.
+Esaias|m|Isaiah|Esaias|From the Hebrew, “God is salvation”.
+Luukas|m|Luke|Luukas|Greek, “man from Lucania”.
+Frederik|m|Frederick|Frederik|Old German: “peaceful ruler”.
+Diderich|m|Derek|Diderich|From the same old German name as Theodoric, “ruler of the people”.
+Giert|m|Gerard|Giert|Old German: “strong with the spear”.
+Augustinus|m|Augustine|Augustinus|From the Latin for “venerable”.
+Anna|f|Ann|Anna Anne Ane Annie
+Karin|f|Catherine|Carin Karen Kaisa Kari Karin Catharina Kaarina Caisa Cajsa Kaarin
+Margareta|f|Margaret|Margeta Margareta Margetha Marthe Marte Margrethe Mette Marketta Margareeta Margaretha Margrete Marit Greta Margaret
+Brita|f|Bridget|Brita Brithe Berte Priita Berthe Birgitte Britha Briita Birthe Priitta Britta Birgitta
+Elisabet|f|Elizabeth|Lisa Liisa Elsa Elisabeth Else Lisbet Lisabet Elisabet Lisbeth
+Helena|f|Helen|Elin Helena Eli Helene Ellen Lena Elina Elle Elline Ellj
+Maria|f|Mary|Maria Marie Maija
+Maren|f|Marina|Maren Marine
+Valborg|f|Walburga|Walborg Valpuri Vappu
+Kirsten|f|Christine|Kirsten Kirstin Kirsti Christine Christina Kierstin Kristina Kristiina Kristine Kerstin Kiersten Christin
+Ingeborg|f||Ingeborg Ingebor
+Gertrud|f|Gertrude|Giertrud Gjertrud Gertrud Kerttu
+Synnøve|f||Synneve Synneva Synnøve
+Dorthe|f|Dorothy|Dorthe Dorte Dorothea
+Sidsel|f|Cecilia|Cecilia Sidsel Zidsel Sisselle
+Sigrid|f||Sigrid Siri Sigri
+Sofia|f|Sophia|Sofia Sophia Sophie
+Ragnhild|f||Ragnild Ragnhild Ragnilde
+Bodil|f||Bodil
+Susanna|f|Susan|Susanna
+Gunhild|f||Gunhild
+Malin|f|Magdalene|Malin Magdaleena Magdalena|After Mary Magdalene, “of Magdala”, a town on the Sea of Galilee.
+Beata|f||Beata|Latin for “blessed”.
+Helga|f||Helga Olga|From the Old Norse for “holy”. Olga is the Russian form of the same name.
+Agneta|f|Agnes|Agneta|From the Greek for “pure”.
+Martha|f|Martha|Martha Marta|Aramaic for “lady”. In the Bible she is the sister of Lazarus.
+Johanne|f|Joan or Jane|Johanne Johanna|The woman’s form of John, “God is gracious”.
+Barbro|f|Barbara|Barbro Barbara Barbra|From the Greek for “foreign”. Saint Barbara was called on against lightning.
+Lukris|f|Lucretia|Lukris Lucretia Lucrisia|A Roman family name.
+Inger|f||Inger|A short form of old names that begin with the god Ing.
+Juliana|f|Juliana|Juliana Juliaana|From the Roman family name Julius.
+Hedvig|f|Hedwig|Hedvig Hedwig|Old German: both halves mean “battle”.
+Guri|f||Guri Gøri Giøri Guro|A Norwegian name. The first part is “god”.
+Eeva|f|Eve|Eeva|From the Hebrew for “life”.
+Lucia|f|Lucy|Lucia|From the Latin for “light”.
+Sara|f|Sarah|Sara|Hebrew for “princess”.`.split('\n').map(r=>{const [k,s,en,sp,why]=r.split('|');return {k,s,en,sp:sp.split(' '),why}})
+const ONE=new Map(NM.flatMap(n=>n.sp.map(w=>[n.s+w,n])))
+// Last names made from a father's first name, with the English twin.
+const SON=[['Jens','Johnson'],['Hans','Johnson'],['Mads','Matthews'],['Anders','Anderson'],['Peder','Peterson'],['Niels','Nicholson'],['Lars','Lawson'],['Christen','Christianson'],['Ole|Ols|Ol(?=s)','Olson','Ols'],['Mikkel','Michaelson'],['Poul','Paulson']]
+const used=p=>{const w=p.n.replace(/,.*/,'').split(/\s+/).filter(x=>!/^(Hr\.?|Lensmann|Ungk\.?)$/.test(x));return /[’']s (widow|wife)\b/i.test(p.n)||!w[0]?'':w[0].replace(/[’']s$|[.,]$/g,'')}
+const pct=(a,b)=>b?Math.round(a/b*100)+'%':'0%',say=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a.at(-1):a[0]||'',st={s:'',q:'',on:null,all:{}}
+// Everyone on the chosen tree who is an ancestor found in records or probable, sorted into names.
+function countNames(){const by=new Map,rest=new Map,all={f:0,m:0};let n=0;for(const i of VIEW.A){const p=P[i];if(!counted(i)||p.b>1)continue;const w=used(p);if(!w)continue;n++;all[p.w]++;const g=ONE.get(p.w+w);if(!g){rest.set(w,(rest.get(w)||0)+1);continue}const o=by.get(g)||by.set(g,{g,ids:[],sp:new Map}).get(g);o.ids.push(i);o.sp.set(w,(o.sp.get(w)||0)+1)}
+ const rows=[...by.values()].map(o=>({...o,n:o.ids.length,sp:[...o.sp].sort((a,b)=>b[1]-a[1])})).sort((a,b)=>b.n-a.n);return {n,all,rows,rest:[...rest].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))}}
+const english=g=>g.en?[h('b',g.en),' in English']:'No everyday English form'
+window.namesLead=()=>{const C=countNames(),t=s=>C.rows.find(r=>r.g.s===s);return `The most common name for a woman was ${t('f')?.sp[0][0]}, ${t('f')?.g.en} in English. For a man it was ${say(t('m')?.sp.map(x=>x[0]).filter(x=>x!==t('m').g.en).slice(0,3)||[])}, all forms of ${t('m')?.g.en}.`}
+routes.names=async()=>{
+ const L=await load('learn'),C=countNames(),WHY=new Map(L.names.map(x=>[x.s+x.k,x.why])),gp=L.grand,pa=L.patro,cols=h('div.duo2.nmcols'),top=Math.max(1,...C.rows.map(r=>r.n))
+ const box=r=>h('div.namebox',{style:'--c:var(--btn)'},h('p',english(r.g),'. ',r.g.why||WHY.get(r.g.s+r.g.k)||''),h('p.small','Written ',say(r.sp.map(([w,n])=>`${w} (${n})`)),'.'),VIEW.lines.length>1&&h('p.small',VIEW.lines.map(l=>{const n=r.ids.filter(i=>P[i].l===l).length;return n?h('span.nmline',h('span.dot',{style:`--c:var(--l${l})`}),LINE[l]+' '+n):''})),
+  (()=>{const ids=[...r.ids].sort((a,b)=>(P[a].g??99)-(P[b].g??99)),ul=h('div'),show=n=>ul.replaceChildren(plist(ids.slice(0,n).map(i=>plink(i,kin(P[i])))),ids.length>n?h('button.btn',{type:'button',style:'margin-top:12px',onclick:()=>show(ids.length)},`Show all ${ids.length}`):'');show(6);return ul})())
+ const row=r=>{const key=r.g.s+r.g.k,on=st.on===key;return h('li',{class:on?'on':''},h('button.nmrow',{type:'button','aria-expanded':String(on),onclick:()=>{st.on=on?null:key;draw();cols.querySelector(`[data-k="${CSS.escape(key)}"]`)?.focus()},'data-k':key},h('span.nmw',r.sp.slice(0,3).map(x=>x[0]).join(', ')),h('span.nme',{class:r.g.en?'':'none'},r.g.en||'No English form'),h('span.nmb',h('i',{style:`width:${r.n/top*100}%`})),h('b.nmn',String(r.n))),on&&box(r))}
+ const draw=()=>{const q=norm(st.q.trim()),hit=r=>!q||[r.g.en,...r.g.sp].some(w=>norm(w).split(' ').some(x=>x.startsWith(q))),side=(s,t)=>{const a=C.rows.filter(r=>r.g.s===s&&hit(r)),n=q||st.all[s]?a.length:15;return h('section',h('h2',t),a.length?h('ol.nmlist',a.slice(0,n).map(row)):h('p.soft','No match here.'),a.length>n?h('button.btn',{type:'button',onclick:()=>{st.all[s]=1;draw()}},`Show all ${a.length} names`):'')};cols.replaceChildren(side('f','Women'),side('m','Men'))}
+ draw()
+ const ERA=[['Before 1700',0,1700],['1700 to 1799',1700,1800],['1800 and later',1800,9999]],era=ERA.map(([t,a,b])=>{const f=s=>C.rows.filter(r=>r.g.s===s).map(r=>[r,r.ids.filter(i=>{const y=bdOf(P[i]).b;return y&&y>=a&&y<b}).length]).filter(x=>x[1]).sort((x,y)=>y[1]-x[1]).slice(0,3);return [t,f('f'),f('m')]}),cell=a=>a.map(([r,n],k)=>[k?', ':'',`${r.sp[0][0]} `,h('span.soft',`(${r.g.en&&r.g.en!==r.sp[0][0]?r.g.en+', ':''}${n})`)])
+ const folk=[...VIEW.A].filter(i=>counted(i)&&P[i].b<2),sons=SON.map(([a,en,show])=>{const re=new RegExp(`(^|\\s)(${a})(s?en|s?datter|s?dotter|s?son)(?![\\p{L}])`,'u');return [(show||a).replace(/s$/,'')+'sen',en,folk.filter(i=>re.test(P[i].n.split(/\s+/).slice(1).join(' '))).length]}).filter(x=>x[2]).sort((a,b)=>b[2]-a[2])
+ const lone=C.rest.sort((a,b)=>a[0].localeCompare(b[0])).map(([w,n])=>n>1?`${w} (${n})`:w),five=s=>{const a=C.rows.filter(r=>r.g.s===s);return pct(a.slice(0,5).reduce((x,r)=>x+r.n,0),C.all[s])}
+ return {view:[h('section.band',h('h1','Names in the family'),h('p.lede',namesLead()),h('p.soft',{style:'max-width:72ch;margin-top:8px'},`${C.n.toLocaleString('en-US')} ancestors are counted${VIEW.all?'':', on '+(VIEW.one!=null?`the ${VIEW.s} line`:`${VIEW.s}’s side`)}. Different spellings of one name are counted together, because the same person was often written one way in church and another at home. Five names cover ${five('f')} of the women and ${five('m')} of the men.`),
+   h('label.nmfind',h('span','Find a name, old or English'),h('input.box',{type:'search',value:st.q,placeholder:'Catherine, Jens, Matti',autocomplete:'off',oninput:e=>{st.q=e.target.value;draw()}})),h('p.soft.small',{style:'margin-top:10px'},'Choose a name to see what it means and who carried it.'),cols),
+  h('section.band.wash',h('h2','Favorites by century'),h('table.tbl.stack',{style:'margin-top:14px;max-width:960px'},h('thead',h('tr',['Born','Women','Men'].map(t=>h('th',t)))),h('tbody',era.map(([t,f,m])=>h('tr',h('td',h('b',t)),h('td',h('span.ph','Women: '),cell(f)),h('td',h('span.ph','Men: '),cell(m)))))),h('p.soft.small',{style:'margin-top:10px'},'Only ancestors with a year of birth are counted here.'),
+   h('div.facts3',h('div',h('b.big',pct(gp.hit,gp.n)),h('h3','carry a grandparent’s name'),h('p',`Of ${gp.n} ancestors${VIEW.all?'':' in all four families'} whose grandparents were known when this was counted. The oldest son was usually named for his father’s father and the oldest daughter for her father’s mother.`)),h('div',h('b.big',pct(pa.hit,pa.n)),h('h3','have a second name made from the father’s first name'),h('p','Jens’s son was Jensen and his daughter Jensdatter. In Swedish records the endings are -sson and -dotter, in Finnish -poika and -tytär. The name changed every generation.')),L.swap.every(inV)&&h('div',h('b.big',String(L.swap.length)),h('h3','generations trading two names'),h('p',L.swap.map((i,k)=>[k?', son of ':'',h('a',{href:'#person-'+i},P[i].n)]),'. Naming a son for his grandfather makes two names pass back and forth like this.')))),
+  sons.length>1&&h('section.band',h('h2','Last names, in English'),h('p.lede','A Danish or Norwegian name ending in -sen meant “son of”. Madsen is the son of Mads, which is Matthew.'),h('table.tbl',{style:'margin-top:14px;max-width:560px'},h('thead',h('tr',['Name','English twin','Ancestors'].map(t=>h('th',t)))),h('tbody',sons.map(([a,b,n])=>h('tr',h('td',h('b',a)),h('td',b),h('td',String(n)))))),h('p.soft.small',{style:'margin-top:10px;max-width:72ch'},'The count includes daughters, such as Jensdatter, and the Swedish spellings, such as Andersson.'),h('div.why',h('h3','The other last names'),h('p','Words such as Fretheim, Kollaja or Petäjäjärvi are farm names. In Norway and in Finnish Ostrobothnia a family was called by the farm it lived on, and took a new name when it moved. That is why one man can appear under two or three names.'))),
+  lone.length>0&&h('section.band.wash',h('h2','Rarer names'),h('p.soft',{style:'margin-top:8px;max-width:72ch'},'Used once or twice, and not matched to a name above.'),h('p',{style:'max-width:80ch;margin-top:10px'},lone.join(', ')+'.'))]}}
+}
 
 ;
 // tour.js
@@ -1684,7 +1815,7 @@ routes.timeline=async()=>{
   let left=0;const all=[...new Set(a.map(t=>per(t.y)))].sort((x,y)=>x-y);if(narrow.matches&&all.length){if(!all.includes(st.c))st.c=all.includes(1850)?1850:all[0];a=a.filter(t=>per(t.y)===st.c);if(st.at!==st.c){st.at=st.c;st.n=12}left=a.length-st.n;a=a.slice(0,st.n)}
   let last=null
   list.replaceChildren(...a.map(t=>{const m=t.pic!=null?M.find(m=>m.i===t.pic):null,c=Math.floor(t.y/50)*50,first=!cents.has(c),face1=!m&&t.ids.map(i=>P[i]).find(p=>p.p),yr=last===t.y?'':String(t.y);last=t.y;const li=h('article.ti',{style:`--c:var(--l${t.l>=0&&t.l<4?t.l:4})`,'data-k':t.k},h('div.yr',yr),
-    h('div',h('h2',t.trip!=null?h('a',{href:'#trip-'+t.trip},t.t):t.t),t.d&&t.d!==String(t.y)&&h('p.soft.small',t.d),t.b&&h('p',t.b),h('div.foot',t.ids.slice(0,5).map(i=>h('span',h('a.who1',{href:'#person-'+i,style:color(P[i])},P[i].n),(P[i].g==null||P[i].b>0)&&h('span.soft.small',P[i].g==null?' (wider family)':P[i].b===1?' (Probable line)':P[i].b===2?' (Lead only, may not be an ancestor)':P[i].b===3?' (records conflict on this line)':' (line not checked yet)'))),t.j!=null&&h('a.who1.at',{href:'#atlas-'+t.j},pl.places[t.j].n.split(/[,·(]/)[0].trim()),(t.u||[]).slice(0,1).map(u=>h('span.small',ext('Source',u[1]))))),
+    h('div',h('h2',t.trip!=null?h('a',{href:'#trip-'+t.trip},t.t):t.t),t.d&&t.d!==String(t.y)&&h('p.soft.small',t.d),t.b&&h('p',rich(t.b)),h('div.foot',t.ids.slice(0,5).map(i=>h('span',h('a.who1',{href:'#person-'+i,style:color(P[i])},P[i].n),(P[i].g==null||P[i].b>0)&&h('span.soft.small',P[i].g==null?' (wider family)':P[i].b===1?' (Probable line)':P[i].b===2?' (Lead only, may not be an ancestor)':P[i].b===3?' (records conflict on this line)':' (line not checked yet)'))),t.j!=null&&h('a.who1.at',{href:'#atlas-'+t.j},pl.places[t.j].n.split(/[,·(]/)[0].trim()),(t.u||[]).slice(0,1).map(u=>h('span.small',ext('Source',u[1]))))),
     m?h('button.pic',{type:'button','aria-label':'Enlarge '+m.t,onclick:()=>photo(m,a.filter(x=>x.pic!=null).map(x=>M.find(y=>y.i===x.pic)))},h('img',{src:thumb(m),alt:m.t,loading:'lazy'})):t.trip!=null?h('a.pic.route',{href:'#trip-'+t.trip,'aria-label':'See the journey on the map'},sketch(pl.trips[t.trip].stops.map(j=>pl.places[j].pt))):face1?h('a.pic',{href:'#person-'+face1.i},h('img',{src:small(face1),alt:face1.n,loading:'lazy'})):null);if(first)cents.set(c,li);return li}))
   if(narrow.matches){const go=c=>{st.c=c;draw();scrollTo(0,0)},n=all[all.indexOf(st.c)+1];rail.replaceChildren(...all.map(c=>h('button.chip',{type:'button','aria-pressed':String(c===st.c),onclick:()=>go(c)},c)));more.replaceChildren(left>0?h('button.btn',{type:'button',onclick:()=>{const y=scrollY;st.n+=20;draw();scrollTo(0,y)}},`${left} more from these years`):'',n?h('button.btn.solid',{type:'button',onclick:()=>go(n)},`Next: ${n} to ${n+49}`):'');requestAnimationFrame(()=>{const b=rail.querySelector('[aria-pressed=true]');if(b)rail.scrollLeft=b.offsetLeft-rail.offsetLeft-120});return}
   rail.replaceChildren(...[...cents].map(([c,e])=>h('button',{type:'button',onclick:()=>scrollTo({top:e.getBoundingClientRect().top+scrollY-140,behavior:calm.matches?'auto':'smooth'})},c)))}
@@ -2050,7 +2181,7 @@ routes.new=async()=>{
 ;
 // find.js
 // One search box for everything: people, life stories, places, records, facts, family stories, events, journeys, pictures and pages.
-{const PAGES=[['Family tree','tree','ancestors chart pedigree'],['Ancestor fan','fan','circle chart'],['Lifetimes','lives','chart bars alive years'],['Depth','depth','how far back generations oldest line'],['All people','people','names list everyone people'],['Map','atlas','places satellite farms'],['Who lived where','where','counts table places country county parish farm born died location'],['Follow one line','follow','map ancestor homes generation line places migration'],['Where we stayed longest','longest','deepest roots parish oldest place years'],['Shaded parishes','parishes','map borders parish counts colored heat'],['Neighbors','near','who lived together same time village knew each other'],['How far each generation moved','moved','distance miles moved away home'],['Plan a visit','visit','travel trip directions drive churches still standing'],['Tour of the home villages','tour','villages parishes school history'],['Picture stories','stories','stories tap through pictures'],['Pick a year','year','who was alive slider year map'],['The four families','families','history madsen tarum lake hepola'],['Life stories','told','biography lives'],['Timeline','timeline','dates events years'],['At your age','age','how old lifespan'],['Birthdays','birthdays','birthday birth date born same day shared'],['Photos and records','album','pictures photographs farms coat of arms'],['Family facts','learn','learn education findings questions'],['Causes of death','learn-causes','died illness disease'],['Twins','learn-twins','twin'],['What the names mean','learn-names','name meaning'],['Forest Finn clans','learn-clans','clan finnskogen kinship savolainen soikkainen tribe'],['Vikings and the home places','learn-viking','viking norse'],['What rests on each link','thread','wheel link depends rests'],['More','more','everything else'],['Research progress','progress','probable lead conflict links to settle'],['Research journal','journal','decisions notes'],['What’s new','new','recent finds latest'],['Records','records','church books census court'],['Notable people','notables','famous royal']]
+{const PAGES=[['Family tree','tree','ancestors chart pedigree'],['Ancestor fan','fan','circle chart'],['Lifetimes','lives','chart bars alive years'],['Depth','depth','how far back generations oldest line'],['All people','people','names list everyone people'],['Map','atlas','places satellite farms'],['Who lived where','where','counts table places country county parish farm born died location'],['Follow one line','follow','map ancestor homes generation line places migration'],['Where we stayed longest','longest','deepest roots parish oldest place years'],['Shaded parishes','parishes','map borders parish counts colored heat'],['Neighbors','near','who lived together same time village knew each other'],['How far each generation moved','moved','distance miles moved away home'],['Plan a visit','visit','travel trip directions drive churches still standing'],['Tour of the home villages','tour','villages parishes school history'],['Picture stories','stories','stories tap through pictures'],['Pick a year','year','who was alive slider year map'],['The four families','families','history madsen tarum lake hepola'],['Life stories','told','biography lives'],['Timeline','timeline','dates events years'],['At your age','age','how old lifespan'],['Birthdays','birthdays','birthday birth date born same day shared'],['Photos and records','album','pictures photographs farms coat of arms'],['Family facts','learn','learn education findings questions'],['Causes of death','learn-causes','died illness disease'],['Twins','learn-twins','twin'],['Names in the family','names','popular common first name names meaning english version spelling'],['Forest Finn clans','learn-clans','clan finnskogen kinship savolainen soikkainen tribe'],['Vikings and the home places','learn-viking','viking norse'],['What rests on each link','thread','wheel link depends rests'],['More','more','everything else'],['Research progress','progress','probable lead conflict links to settle'],['Research journal','journal','decisions notes'],['What’s new','new','recent finds latest'],['Records','records','church books census court'],['Notable people','notables','famous royal']]
 const KIND=[['people','People'],['told','Life stories'],['places','Places'],['records','Records'],['facts','Worth knowing'],['stories','Family stories'],['events','Events and journeys'],['photos','Pictures'],['pages','Pages']]
 let index=null,making=null
 const build=()=>making??=Promise.all(['told','places','records','facts','lines','times','media','tour','notables','tales'].map(n=>load(n))).then(([T,A,R,F,L,E,M,V,N,D])=>{
@@ -3293,7 +3424,7 @@ routes.more=async()=>{
   part('Read',[['told','Life stories',`${T.length} ancestors, each life from birth to death`],['stories','Picture stories',`${D.tales.length} true stories to tap through`],N.length>0&&['notables','Notable people',N.length===1?'One well-known relative':`${N.length} well-known ancestors and cousins`]].filter(Boolean)),
   part('Look',[['album','Photos',(n=>`${n} ${n===1?'picture':'pictures'} of people, farms, churches and coats of arms`)(M.filter(m=>!scan(m)).length)],['timeline','Timeline','Every dated event in order'],['tour','Places they lived',`${V.stops.length} places, with their history`]]),
   part('On the map',MAPS),
-  part('Learn',[['learn','Family facts','Names, work, long lives, hard years and why they came to America'],['learn-facts','Worth knowing',`${FA.length} short ${FA.length===1?'fact':'facts'}, fun and sad`],['age','At your age','What your ancestors were doing at any age'],['year','Any year','Who was alive in a year you choose, and where'],['today','On this day','What happened in the family and in the world on any date'],['birthdays','Birthdays','Who in the family was born on any day you pick'],['new','What’s new','Recent finds, newest first']]),
+  part('Learn',[['learn','Family facts','Work, long lives, hard years and why they came to America'],['names','Names','The most common names, their English versions and what they mean'],['learn-facts','Worth knowing',`${FA.length} short ${FA.length===1?'fact':'facts'}, fun and sad`],['age','At your age','What your ancestors were doing at any age'],['year','Any year','Who was alive in a year you choose, and where'],['today','On this day','What happened in the family and in the world on any date'],['birthdays','Birthdays','Who in the family was born on any day you pick'],['new','What’s new','Recent finds, newest first']]),
   part('How we know',[['research','Research','How sure each link is and what is still open'],['records','Old records','Church books, censuses and court pages in plain English']])))}}
 {const st={g:-1,l:-1,s:0,n:40}
 routes.progress=async()=>{
